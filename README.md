@@ -14,6 +14,7 @@ When an agent works on a WordPress theme, the skill gives it:
   - **Block:** sections become patterns of core blocks that editors edit in place. Custom blocks (ACF blocks or native) handle live data, and design colours and fonts go into `theme.json`.
   - **Either way,** the agent gives you a field inventory and the admin steps to fill everything in.
 - **An exact folder layout.** `app/Core`, `app/Pages`, `app/PostTypes`, `app/Classes` (each with an `Init.php` registry), `app/Traits`, `app/Helpers`, `template-parts/`, `_partials/`, `inc/`, `acf-json/`, and `assets/{dist,scripts,images,fonts,vendor}`.
+- **A theme screenshot.** If the theme has no `screenshot.png`, the agent captures the homepage at WordPress's recommended 1200 × 900 px with headless Chrome and checks the size. If it can't capture one, it tells you instead of shipping a placeholder.
 - **One class pattern.** A shared `Singleton` trait, PSR-4 autoloading through Composer with a fallback when `vendor/` is missing, constructors that only register hooks, and data getters that return raw data for templates to escape.
 - **A Customizer pattern.** One `Core\AdminCustomizer` class with a theme panel, sections and fields defined as data. Every setting is sanitized according to its control type, defaults live in one place, images are stored as attachment IDs, extra logos go in Site Identity, and live preview uses selective refresh. Templates read values through an `acme_mod()` helper.
 - **Navigation menus.** Menu locations are registered in a `Core\Menus` class and rendered from one partial. The skill explains what the theme does in code and what the site owner does in **Appearance → Menus**, with three opt-in ways to create menus automatically (starter content, a safe one-time setup on theme activation, WP-CLI). It also gives the admin steps the agent must pass on to you.
@@ -192,6 +193,39 @@ rm wordpress-oop-theme.zip
 
 On Windows, unzip with Explorer and move the folder into the same locations. `~` is your user folder, for example `C:\Users\you\.gemini\config\skills\`.
 
+### Private repository
+
+If this repository is private, both install options still work. You just need access to the repo on the machine you install from.
+
+**Get access.** Ask the owner to add you as a collaborator (**Settings → Collaborators**), or to give your organization team read access.
+
+**Check it works:**
+
+```bash
+git ls-remote https://github.com/abbeymaniak/wordpress-oop-theme-skill
+```
+
+If this lists branches, you're set. If it asks for a password or fails, sign in with one of the methods below.
+
+**npx.** The `skills` CLI uses the GitHub sign-in you already have. It tries your Git credentials first, then the GitHub CLI, then SSH.
+
+| Your setup | Command |
+|---|---|
+| Git over HTTPS with saved credentials (macOS Keychain, credential helper) | `npx skills@latest add abbeymaniak/wordpress-oop-theme-skill` |
+| GitHub CLI | `gh auth login` once, then the command above |
+| SSH key on GitHub | `npx skills@latest add git@github.com:abbeymaniak/wordpress-oop-theme-skill.git` |
+| CI or scripts | Set `GITHUB_TOKEN` (or `GH_TOKEN`) to a token that can read the repo, then the command above |
+
+Add `-a <agent>` and `--global` as in Option 1.
+
+**Release files.** The `curl …/releases/latest/download/…` command doesn't work for private repositories, because the download needs you to be signed in. Either download the zip from the **Releases** page in your browser while signed in, or use the GitHub CLI:
+
+```bash
+gh release download --repo abbeymaniak/wordpress-oop-theme-skill --pattern 'wordpress-oop-theme.zip'
+```
+
+Then unzip it into your agent's skills folder as described in Option 2.
+
 ### Check that it installed
 
 | Agent | How to reload | How to confirm |
@@ -250,7 +284,7 @@ Delete the `wordpress-oop-theme/` folder from each skills folder you installed i
    git push origin v1.0.0
    ```
 
-3. The **Release** workflow zips `skills/wordpress-oop-theme/` into `wordpress-oop-theme.zip` and attaches it to a GitHub release for that tag, creating the release if needed. The `releases/latest/download/…` link in the install steps always points to the newest zip.
+3. The **Release** workflow zips `skills/wordpress-oop-theme/` into `wordpress-oop-theme.zip` and attaches it to a GitHub release for that tag, creating the release if needed. The `releases/latest/download/…` link in the install steps always points to the newest zip (public repositories only; see [Private repository](#private-repository)).
 
 ## License
 

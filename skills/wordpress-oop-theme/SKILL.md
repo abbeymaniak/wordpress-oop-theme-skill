@@ -102,6 +102,7 @@ Create exactly this layout. Omit a folder only when the theme has nothing to put
 ```
 acme/
 ├── style.css                    # Theme header (§3.3). No build output here.
+├── screenshot.png               # 1200×900 capture of the homepage (§3.5)
 ├── functions.php                # Bootstrap only (§4).
 ├── index.php                    # Required fallback template.
 ├── header.php                   # <head>, wp_head(), body open, site nav partial. No page data queries.
@@ -294,6 +295,35 @@ Add these scripts to `composer.json`: `"lint:wpcs": "phpcs"` and `"format": "php
 **MUST:**
 - When you add a `phpcs:ignore`, name the exact sniff and give a reason after `--`, as the examples here do. Never write a bare `phpcs:ignore` or `phpcs:disable` without a matching `phpcs:enable`.
 - Leave the WPCS security sniffs on (`WordPress.Security.EscapeOutput`, `NonceVerification`, `ValidatedSanitizedInput`) and the `WordPress.DB` sniffs. Don't exclude them in the ruleset to make warnings go away.
+
+### 3.5 Theme screenshot: `screenshot.png`
+
+WordPress shows this image in **Appearance → Themes** and in the Customizer. Block themes need it too.
+
+- **File:** `screenshot.png` in the theme root, named exactly that, in lowercase.
+- **Size:** **1200 × 900 px**, a 4:3 ratio. This is the size the WordPress Theme Handbook recommends. Themes list it at about 387 × 290, so the larger file stays sharp on high-density screens. Don't use another size or ratio, because the image is cropped or letterboxed.
+- **Content:** the homepage as a logged-out visitor sees it, from the top of the page. Capture one viewport, not the full page. Include no admin bar, cookie banner, debug output or browser chrome.
+- **When:** if the theme has no `screenshot.png`, create one once the homepage renders. If one already exists, leave it alone unless the user asks you to replace it or you redesigned the homepage.
+
+**How to capture it.** Use the WordPress homepage URL (for example `http://localhost/{site}/`). If WordPress can't run yet, use the homepage file in `frontend/` instead.
+
+```bash
+# macOS. On Linux, use google-chrome or chromium in place of the app path.
+"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+  --headless=new --hide-scrollbars --force-device-scale-factor=1 \
+  --window-size=1200,900 --virtual-time-budget=5000 \
+  --screenshot="$PWD/screenshot.png" "http://localhost/{site}/"
+
+# Check the size. It must print 1200 and 900.
+sips -g pixelWidth -g pixelHeight screenshot.png   # macOS
+file screenshot.png                                # Linux
+```
+
+- `--force-device-scale-factor=1` stops a Retina display from producing a 2400 × 1800 image.
+- `--virtual-time-budget=5000` gives web fonts, lazy images and on-load animations (AOS) time to finish. If the hero is still blank or faded, raise it to `10000`.
+- If Chrome or Chromium isn't installed, use Playwright only if the project already has it (`npx playwright screenshot --viewport-size=1200,900 URL screenshot.png`). Otherwise use any other headless browser that's already there. Don't install a browser or add a package just for this.
+- Open the PNG and look at it. The hero text, logo and navigation must be visible. If the file is over about 1 MB, say so in the report rather than adding an optimizer.
+- If you can't capture it at all, don't ship a blank or generic placeholder. In the report, say that `screenshot.png` is missing and ask the user to save a 1200 × 900 PNG of the homepage in the theme root.
 
 ---
 
@@ -2002,7 +2032,8 @@ Escape theme mods on output like any other data: `echo esc_html( acme_mod( 'acme
 2. Write `composer.json` with `"autoload": { "psr-4": { "Acme\\": "app/" }, "files": [ "app/Helpers/helpers.php" ] }` and `"require": { "php": ">=7.4" }`, then install WPCS and write `phpcs.xml.dist` (§3.4). Run `composer dump-autoload -o`.
 3. Write `header.php` (chrome plus `_partials/_site-nav.php`), `footer.php`, `index.php`, `page.php`, `single.php`, `archive.php`, `search.php`, `404.php`, and `template-parts/content-none.php`.
 4. Register image sizes in `Core::setup()` and menu locations in `Core\Menus` (§5.9). Seed menus only if asked.
-5. Run §11.
+5. Once the homepage renders, add `screenshot.png` (§3.5) if the theme has none.
+6. Run §11.
 
 ### 9.2 Add a page template
 
@@ -2046,6 +2077,7 @@ Go through §10 top to bottom against the files in scope. Fix what you were aske
 
 - **Classic:** follow §6.4 steps 1–7, write the field group (§6.5), and report the field inventory and the user steps.
 - **Block:** follow §12.5.
+- **Homepage:** if the theme has no `screenshot.png`, capture one from the converted homepage (§3.5).
 
 ## 10. Weak patterns and their replacements
 
@@ -2126,7 +2158,7 @@ Run this before reporting any task as done. Report each failed item with the com
 11. **Endpoints:** call each new route with a valid request (200), an out-of-range or invalid parameter (400), and, for protected routes, no auth (401 or 403).
 11a. **Editability:** no visible text, link or image is hard-coded. Every button has an editable label and URL, empty fields hide their element or section, and field groups use template or type location rules.
 11b. **Accessibility:** run the §13.9 checks. Report any check you couldn't run as "Not verified".
-12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate.
+12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate. `screenshot.png` exists in the theme root, is exactly 1200 × 900, and shows the current homepage (§3.5).
 13. **Report:** list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). In block mode, also run §12.8. Include the second-model review outcome (§11.1).
 
 14. **Second-model review:** done where §11.1 requires it, with confirmed findings fixed and items 1–11 re-run afterwards.
@@ -2194,6 +2226,7 @@ Use this section when §0.1 says **block**. The PHP architecture (§4, §5.1–�
 ```
 acme/
 ├── style.css                    # Theme header (§3.3). Not auto-loaded on the front end in block themes.
+├── screenshot.png               # 1200×900 capture of the homepage (§3.5)
 ├── theme.json                   # Settings and styles: palette, fonts, spacing, layout, custom templates
 ├── functions.php                # Same bootstrap as §4
 ├── templates/
@@ -2506,7 +2539,8 @@ Don't build Customizer settings in a block theme.
 3. Every visible string in patterns goes through `esc_html__()` or `esc_html_x()`. `render.php` files escape all output and hard-code no content.
 4. Block assets load only on pages that contain the block (check page source on a page with the block and one without).
 5. Custom blocks re-validate their attributes in PHP, and post meta used by bindings has `sanitize_callback` and `auth_callback`.
-6. The report includes the §12.7 steps. If templates on an existing site changed, it also mentions **Reset** for any templates the site has customized.
+6. `screenshot.png` exists and is 1200 × 900 (§3.5), captured from the homepage with the block templates in place.
+7. The report includes the §12.7 steps. If templates on an existing site changed, it also mentions **Reset** for any templates the site has customized.
 
 ---
 
