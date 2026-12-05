@@ -10,10 +10,10 @@ It follows the open Agent Skills format, so it works with any agent that support
 
 | Area | What you get |
 |---|---|
-| **Planning** | First questions (classic or block, API, payments, WooCommerce); a quick audit of existing themes; `docs/scope.md` with tasks built one page at a time, starting with the header, footer and homepage; a commit offered after every task, optionally on its own `feature/{task}` branch, with no co-author lines |
+| **Planning** | First questions (classic or block, API, payments, WooCommerce); a quick audit of existing themes; `docs/scope.md` with tasks built one page at a time, starting with the header, footer and homepage, and a progress tracker with tick boxes per task and feature (to do, in progress, needs decision, blocked, done); a commit offered after every task, optionally on its own `feature/{task}` branch, with no co-author lines |
 | **Design to WordPress** | `frontend/` HTML, Figma or Canva converted into templates where every text, button (label and link) and image is editable. The fields, repeater rows, Customizer settings and menus come already filled with the design's words, and its images are imported into the Media Library (logo, site icon, backgrounds, card and repeater images). |
 | **Architecture** | One folder layout, PSR-4 classes with `Init` registries, a Customizer pattern, navigation menus, and a classic or block mode |
-| **Security** | Escaping, sanitizing, nonces and capabilities, prepared SQL, and a security analyst review after every task, with your choice of fix for each finding |
+| **Security** | Escaping, sanitizing, nonces and capabilities, prepared SQL, protected uploads (no scripts in `uploads/`, private documents and images served only through permission-checked download links), and a security analyst review after every task, with your choice of fix for each finding |
 | **APIs** | REST routes with permission checks, validated arguments, middleware and per-client rate limits |
 | **Payments** | Provider plugin first; otherwise a custom integration with a key settings page, server-side amounts and verified webhooks |
 | **WooCommerce** | Underscores-style integration class, a `woocommerce/` overrides folder, and checks for outdated overrides |
@@ -29,6 +29,9 @@ When an agent works on a WordPress theme, the skill gives it:
 
 - **First questions, asked together:** classic or block theme, whether the site will have its own API, whether it takes payments, and, if the WooCommerce plugin is found, whether it's a shop. For an existing theme, it detects what it can from the files.
 - **Existing themes: a quick audit first.** On a theme with no `docs/scope.md`, the agent audits it without changing anything. It covers the structure, pages, post types, endpoints, plugins, risky code and the repository setup. It writes the results into `docs/scope.md` and asks what to work on next. If the scope already exists, it continues with the next unfinished task.
+- **Progress you can see.** `docs/scope.md` starts with a **Progress** list: one tick box per task with its status (**to do**, **in progress**, **needs decision**, **blocked**, **done**). Each task also lists its features as tick boxes, ticked as they're built. The agent updates it as it goes and shows it in every report, so you always know what's built and what's next.
+- **Architectural decisions are yours.** When a choice is costly to change later (where data lives, plugin or theme, ACF or blocks, an API's shape, a payment provider, where private files are stored), the agent marks the work **needs decision**. It writes the options with their trade-offs and a recommendation under **Decisions needed**, and asks you. It never builds either option "for now", and carries on with work that doesn't depend on the answer.
+- **Protected uploads.** Anything in `wp-content/uploads/` can be opened by anyone who has its URL, so the agent asks which files are private: member documents, visitor uploads like CVs and ID scans, invoices. It keeps them in a protected folder that blocks direct requests, with names that can't be guessed. Downloads go through a link that checks the user's login and permission. Private files are hidden from the public REST API. It also blocks scripts and folder listings in `uploads/`, gives nginx rules where `.htaccess` doesn't apply, and checks that a private file's direct URL returns 403.
 - **A security review after every task.** The agent acts as a security analyst and lists each flaw it finds, with its severity and what an attacker could do. It then asks whether to fix them all, or go through them one by one. Going one by one, you choose a recommended or alternative fix, or ignore the finding with a plain warning of what can happen. Decisions and accepted risks are logged in `docs/scope.md`.
 - **APIs with real protection.** REST routes with permission checks and validated arguments, shared middleware with per-client rate limits (429 responses and rate-limit headers) that count failed requests too and work behind a proxy or CDN, Application Passwords for outside apps, and signed webhooks that aren't throttled.
 - **Payments done safely.** The agent first asks you to install the provider's plugin if one exists. If none fits, it builds a custom integration, preferably as a plugin:
@@ -336,6 +339,8 @@ Example requests:
 
 - "Create a new theme from the HTML in `frontend/`." (The agent first asks whether it should be classic or block, then writes `docs/scope.md` and asks about tests.)
 - "Continue the scope." (In a new session, the agent reads `docs/scope.md` and builds the next unfinished page.)
+- "Show me the progress." (The agent shows the **Progress** list and any decisions it needs from you.)
+- "Members can download the annual reports, but nobody else." (The agent stores them in the protected folder and serves them through a permission-checked link.)
 - "Use a separate branch for each task." (Each task is then built on `feature/{task}`, and the agent asks to commit and push it when it's done.)
 - "/wordpress-oop-theme" on an existing theme. (The agent audits it into `docs/scope.md`, or continues the scope if one exists.)
 - "Run the security review on the Events page."
@@ -373,7 +378,7 @@ To pick up later, even in a new session or with another agent, say "continue the
 
 | File | What it is |
 |---|---|
-| `docs/scope.md` | The plan, its progress, decisions and the security log |
+| `docs/scope.md` | The plan, with a tick-box **Progress** list, each task's features, the decisions taken and still needed, and the security log |
 | `.gitignore` | Keeps dependencies, `frontend/`, `docs/`, `tests/`, `wp-config.php`, `.env` and database dumps out of Git |
 | `woocommerce/` | WooCommerce template overrides, only for a shop |
 | `docs/reviews/` | Second-model reviews, if you keep them |

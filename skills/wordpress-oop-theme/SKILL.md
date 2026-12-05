@@ -133,7 +133,7 @@ When this skill runs on a theme that already exists:
 
 Write the results into a new `docs/scope.md`:
 - the §0.3 header;
-- an **Existing (audit, {date})** section listing what's already built, each item marked `done`;
+- an **Existing (audit, {date})** section listing what's already built, each item as a ticked box (`- [x] Events page: existing (audit)`), and an empty **Progress** list for the tasks still to come;
 - an **Audit findings** section grouping the problems found (security, performance, accessibility, structure), each as a candidate task.
 
 Then show the user a summary. Ask:
@@ -191,6 +191,20 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 - **Git:** one branch per task, `feature/{task}` (or "current branch", or "no commits")
 - **Last updated:** 2026-12-05
 
+## Progress
+- [x] **T1. Header and footer**: done (2026-12-04)
+- [ ] **T2. Homepage**: in progress (4 of 6 features)
+- [ ] **T3. Events page**: needs decision (D1)
+- [ ] **T4. Contact page**: to do
+- [ ] **T5. Finish**: to do
+
+## Decisions needed
+### D1. Event tickets: plugin or custom? (holds T3, feature "Ticket sales")
+- **Why it matters:** it decides where ticket and payment data live, and is costly to change later.
+- **A (recommended):** The provider's WooCommerce gateway with a ticket product per event. Maintained, handles refunds and emails. Adds WooCommerce to the site.
+- **B:** A custom checkout in a companion plugin (§16.2, §18). Lighter, but you maintain the payment code.
+- **Asked:** 2026-12-05. **Answer:** waiting.
+
 ## Goal
 One or two sentences: what the user asked for.
 
@@ -207,11 +221,16 @@ Only if tests are on: the answers from §0.4 (types, tools, environment, approac
 Findings from §11.2 reviews: ID, finding, decision (fixed with A or B, or ignored as an accepted risk), date.
 
 ## Tasks
-Status values: todo, in progress, done (date), blocked (reason).
+Status values: to do, in progress, needs decision (D#), blocked (reason), done (date).
 
 ### T3. Events page
-- **Status:** todo
+- **Status:** needs decision (D1)
 - **Source:** frontend/events.html
+- **Features:**
+  - [x] `event` post type, with single and archive templates
+  - [x] Events page template and field group, filled from frontend/events.html
+  - [ ] Filters by industry and location (REST GET /acme/v1/events): in progress
+  - [ ] Ticket sales: needs decision (D1)
 - **Builds:** page-events.php, template-parts/content-events.php, app/Pages/Events.php, app/PostTypes/Event.php, single-event.php, acf-json group "Events page", REST GET /acme/v1/events, assets/scripts/events.js
 - **Reuses:** header, footer and menus (T1)
 - **Fields:** hero_title, hero_text, hero_image, hero_button, filters_heading (the full inventory is added when built)
@@ -220,20 +239,51 @@ Status values: todo, in progress, done (date), blocked (reason).
 - **Commit:** feature/t3-events-page, (the hash once committed, or "not committed")
 ```
 
+**Tracking progress.** `docs/scope.md` shows at a glance what's built, what's being built, and what's waiting on the user:
+- **`## Progress`** has one tick box per task, in build order, with its status. Tick a task (`[x]`) only when every feature in it is ticked, its checks and tests pass, and its security review is done.
+- **`Features:`** in each task lists every feature it builds, one tick box each. Tick a feature when it's built and its checks pass, and add `: in progress` to the one you're on.
+- **Statuses:**
+
+  | Status | Means |
+  |---|---|
+  | to do | Not started |
+  | in progress | Being built now. Only one task at a time. |
+  | needs decision (D#) | An architectural choice must be made by the user first. Linked to its entry in **Decisions needed**. |
+  | blocked (reason) | Waiting on something outside the build: a plugin licence, content, access, a failing check. |
+  | done (date) | Built, checked, reviewed and ticked |
+
+- **Update it as you go,** on every status change, not only when a task ends. Also update the **Last updated** line.
+- **Existing themes (§0.2):** features that are already there are listed as ticked in the **Existing** section, with `: existing (audit)`.
+
+**Needs decision: never guess an architectural choice.** Stop and ask when a choice is costly to reverse or shapes how later work is built. For example:
+- where data lives: post type, taxonomy, post meta, options or a custom table;
+- plugin or theme (§18), or a third-party plugin versus custom code;
+- ACF fields or native blocks, or a classic or block template for a section;
+- API shape and authentication, or which payment provider and integration (§15, §16);
+- URL structure, caching approach, or where private files are stored (§7.9);
+- anything the design or the user's answers leave open that changes several files.
+
+How to handle it:
+1. Mark the feature, and the task, `needs decision (D#)`. Add an entry under **Decisions needed** with why it matters, option A (recommended) and option B (and C if real), each with its trade-offs, and the date asked.
+2. Ask the user in your next message, with the options, and say which work it holds up.
+3. Carry on with features and tasks that don't depend on it. Never build either option "for now".
+4. When the user answers, move the entry to **Decisions** with the date and the reason. Set the feature and task back to `in progress` or `to do`.
+
 **The build loop:**
 1. **Get approval first.** Show the user the task list and the page order. Change it until they approve, and write no code before they do.
-2. **Pick the next task:** the first `todo` task whose dependencies are done. Set it to `in progress`. If the user chose a branch per task, create or switch to its `feature/{task}` branch now (step 8).
-3. **Build it.** If tests are on, write the task's tests as agreed in §0.4: before the code for test-first, or straight after.
+2. **Pick the next task:** the first `to do` task whose dependencies are done. If the next task is marked `needs decision`, ask that decision first. Set the task to `in progress` in the task and in **Progress**. If the user chose a branch per task, create or switch to its `feature/{task}` branch now (step 8).
+3. **Build it,** feature by feature, ticking each in `docs/scope.md` as it's done. If an architectural choice comes up, mark it `needs decision` and ask, as above. If tests are on, write the task's tests as agreed in §0.4: before the code for test-first, or straight after.
 4. **Check it.** Run the §11 items that apply to this task, and the test suites (§14.6). A task with a failing check or test stays `in progress`.
 5. **Security review (§11.2).** Act as a security analyst on the task's code. List the findings, ask permission, and go through them as the user chooses.
 6. **Update `docs/scope.md`:**
-   - set the task to `done (date)`, and fill in its field inventory;
+   - tick the task in **Progress** and set it to `done (date)`, check every feature is ticked, and fill in its field inventory;
    - add any decisions taken;
    - add any new work you found as new tasks at the end. Never grow the current task silently.
 7. **Report and ask.** Send a short message:
    - what was built;
    - the results of the checks and tests;
    - the security findings and what was decided for each;
+   - the **Progress** list from `docs/scope.md`, and any decisions still needed;
    - if the task added or changed post types, taxonomies, rewrite rules or shop pages: a reminder to **save permalinks twice** (§8.7);
    - the next task's name.
 
@@ -266,7 +316,7 @@ Status values: todo, in progress, done (date), blocked (reason).
    - Write the branch and commit hash into the task's **Commit** line in `docs/scope.md`.
    - **"Run every task" mode:** at the start, ask once whether to commit after each task, push too, or leave committing to the user. Follow that answer without asking again.
 
-**Resuming:** in a new session, read `docs/scope.md` first and continue from the first unfinished task. If the code and the scope disagree, tell the user and correct the scope before building.
+**Resuming:** in a new session, read `docs/scope.md` first, show the user the **Progress** list and any decisions needed, and continue from the task marked `in progress`, or the first `to do`. If the code and the scope disagree, tell the user and correct the scope before building.
 
 **Changes mid-way:** when the user asks for something new, add it as a task. Confirm where it goes in the order, rather than folding it into the current task.
 
@@ -2568,6 +2618,252 @@ Escape theme mods on output like any other data: `echo esc_html( acme_mod( 'acme
 - Never trust `get_current_screen()` to be non-null. Check it before reading properties.
 - Keep site-level hardening already present in the theme, such as `add_filter( 'xmlrpc_enabled', '__return_false' )`. Don't add new site-policy features to the theme.
 
+### 7.9 Uploaded files: block direct access
+
+Anything in `wp-content/uploads/` can be opened by anyone who knows or guesses its URL. That includes files in the Media Library marked "private", files attached to draft posts, and files uploaded through forms. Use this section whenever a task stores documents or images, takes uploads from visitors, or offers downloads to members.
+
+**1. Ask which files are private.** Public site images (logos, page images, post images) stay public. Private files include:
+- member-only or paid documents and downloads;
+- files visitors upload: CVs, ID scans, receipts, application forms;
+- invoices, reports and anything with personal data.
+
+Record the answer under **Decisions** in `docs/scope.md`. A feature that stores private files is a custom feature: ask plugin or theme (§18), and recommend a plugin, because the files must stay protected if the theme changes.
+
+**2. Harden the uploads folder on every site.** No script should ever run from `uploads/`, and folders should never list their files. This is a site file outside the theme: ask before creating or changing it, as with `wp-config.php` (§3.6).
+
+```apache
+# wp-content/uploads/.htaccess (Apache, LiteSpeed): no scripts, no folder listings.
+Options -Indexes
+<FilesMatch "\.(?i:php\d?|phtml|phar|pl|py|cgi|sh|asp|aspx|jsp)$">
+	Require all denied
+</FilesMatch>
+```
+
+**3. Keep private files in a protected folder,** `wp-content/uploads/acme-private/`, and serve them only through a download link that checks who is asking:
+- **The folder denies all direct requests.** Its `.htaccess` holds `Require all denied`, plus an empty `index.php`.
+- **On nginx,** `.htaccess` files are ignored. Give the user, or their host, the server rules below, and say the files aren't protected until they're added.
+
+  ```nginx
+  location ^~ /wp-content/uploads/acme-private/ { deny all; }
+  location ~* ^/wp-content/uploads/.*\.(?:php\d?|phtml|phar)$ { deny all; }
+  ```
+
+- **Even better, keep the folder outside the web root** when the host allows it. Set the path with a constant in `wp-config.php` (ask first), and the server can never serve the files at all.
+- **File names can't be guessed.** Private uploads get a random suffix, so a missing server rule doesn't expose them by name.
+- **Only the link is shared.** Templates show `ProtectedFiles::download_url()`, never the file's URL.
+- **Private files are hidden from the public REST API.** WordPress lists Media Library items in `/wp-json/wp/v2/media`. Remove private ones there (`rest_attachment_query`) for users who can't `upload_files`.
+
+**4. Media Library files go to the protected folder** through the ACF File or Image field that holds them. ACF's `acf/upload_prefilter` filter runs before that field's upload, and switches the upload folder for that one request.
+
+```php
+<?php
+namespace Acme\Classes;
+
+use Acme\Traits\Singleton;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Private files: stored in uploads/acme-private/, served only to allowed users.
+ */
+class ProtectedFiles {
+	use Singleton;
+
+	/**
+	 * Protected folder, inside the uploads folder.
+	 */
+	public const SUBDIR = '/acme-private';
+
+	/**
+	 * ACF fields whose uploads are private.
+	 */
+	private const PRIVATE_FIELD_KEYS = array( 'field_documents_file' );
+
+	/**
+	 * Registers hooks.
+	 */
+	protected function hooks() {
+		foreach ( self::PRIVATE_FIELD_KEYS as $field_key ) {
+			add_filter( "acf/upload_prefilter/key={$field_key}", array( $this, 'use_private_folder' ) );
+		}
+		add_action( 'admin_post_acme_download', array( $this, 'send_file' ) );
+		add_action( 'admin_post_nopriv_acme_download', array( $this, 'send_to_login' ) );
+		add_filter( 'rest_attachment_query', array( $this, 'hide_from_rest' ) );
+		add_action( 'after_switch_theme', array( $this, 'protect_folder' ) );
+	}
+
+	/**
+	 * Sends this upload to the protected folder, with a name that can't be guessed.
+	 *
+	 * @param array $errors ACF upload errors.
+	 * @return array
+	 */
+	public function use_private_folder( $errors ) {
+		$this->protect_folder();
+		add_filter( 'upload_dir', array( $this, 'private_upload_dir' ) );
+		add_filter( 'sanitize_file_name', array( $this, 'add_random_suffix' ) );
+		add_action( 'add_attachment', array( $this, 'mark_private' ) );
+		return $errors;
+	}
+
+	/**
+	 * Points the upload at the protected folder.
+	 *
+	 * @param array $upload_paths Upload folder paths and URLs.
+	 * @return array
+	 */
+	public function private_upload_dir( $upload_paths ) {
+		$upload_paths['subdir'] = self::SUBDIR;
+		$upload_paths['path']   = $upload_paths['basedir'] . self::SUBDIR;
+		$upload_paths['url']    = $upload_paths['baseurl'] . self::SUBDIR;
+		return $upload_paths;
+	}
+
+	/**
+	 * Adds a random suffix to the file name: report.pdf becomes report-k3j9x2q8m1zt.pdf.
+	 *
+	 * @param string $file_name Sanitized file name.
+	 * @return string
+	 */
+	public function add_random_suffix( $file_name ) {
+		$extension = pathinfo( $file_name, PATHINFO_EXTENSION );
+		$base_name = pathinfo( $file_name, PATHINFO_FILENAME );
+		$suffix    = strtolower( wp_generate_password( 12, false ) );
+		return $base_name . '-' . $suffix . ( $extension ? '.' . $extension : '' );
+	}
+
+	/**
+	 * Flags the new attachment as private.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 */
+	public function mark_private( $attachment_id ) {
+		update_post_meta( $attachment_id, '_acme_private', 1 );
+	}
+
+	/**
+	 * Creates the protected folder with its deny-all rules, if it's missing.
+	 */
+	public function protect_folder() {
+		$folder_path = wp_get_upload_dir()['basedir'] . self::SUBDIR;
+		if ( file_exists( $folder_path . '/.htaccess' ) ) {
+			return;
+		}
+
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		if ( ! WP_Filesystem() ) {
+			return;
+		}
+		global $wp_filesystem;
+
+		wp_mkdir_p( $folder_path );
+		$wp_filesystem->put_contents( $folder_path . '/.htaccess', "Require all denied\n", FS_CHMOD_FILE );
+		$wp_filesystem->put_contents( $folder_path . '/index.php', "<?php\n// Silence is golden.\n", FS_CHMOD_FILE );
+	}
+
+	/**
+	 * Returns a download link for a private file. It works only for the logged-in user
+	 * it was made for, and expires within a day.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return string
+	 */
+	public static function download_url( $attachment_id ) {
+		$attachment_id = absint( $attachment_id );
+		$download_url  = add_query_arg(
+			array(
+				'action' => 'acme_download',
+				'file'   => $attachment_id,
+			),
+			admin_url( 'admin-post.php' )
+		);
+		return wp_nonce_url( $download_url, 'acme_download_' . $attachment_id );
+	}
+
+	/**
+	 * Sends logged-out visitors to the login page, then back to the page they came from,
+	 * which shows them a fresh link. The old link's nonce was made for a logged-out visitor.
+	 */
+	public function send_to_login() {
+		$return_url = wp_validate_redirect( (string) wp_get_referer(), home_url( '/' ) );
+		wp_safe_redirect( wp_login_url( $return_url ) );
+		exit;
+	}
+
+	/**
+	 * Sends a private file to an allowed, logged-in user.
+	 */
+	public function send_file() {
+		$attachment_id = isset( $_GET['file'] ) ? absint( $_GET['file'] ) : 0;
+		$nonce         = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+
+		if ( ! $attachment_id || ! wp_verify_nonce( $nonce, 'acme_download_' . $attachment_id ) ) {
+			wp_die( esc_html__( 'This download link has expired. Go back to the page and try again.', 'acme' ), '', array( 'response' => 403 ) );
+		}
+
+		/**
+		 * Filters who may download a private file. Default: any logged-in user.
+		 * Narrow it to a role, a membership, or the user who uploaded the file.
+		 */
+		$can_download = (bool) apply_filters( 'acme_can_download', current_user_can( 'read' ), $attachment_id, get_current_user_id() );
+		if ( ! $can_download || ! get_post_meta( $attachment_id, '_acme_private', true ) ) {
+			wp_die( esc_html__( 'You don\'t have access to this file.', 'acme' ), '', array( 'response' => 403 ) );
+		}
+
+		// Serve only files that really sit in the protected folder.
+		$private_root = realpath( wp_get_upload_dir()['basedir'] . self::SUBDIR );
+		$stored_path  = get_attached_file( $attachment_id );
+		$real_path    = $stored_path ? realpath( $stored_path ) : false;
+		if ( ! $private_root || ! $real_path || 0 !== strpos( $real_path, $private_root . DIRECTORY_SEPARATOR ) || ! is_readable( $real_path ) ) {
+			wp_die( esc_html__( 'File not found.', 'acme' ), '', array( 'response' => 404 ) );
+		}
+
+		$file_type     = wp_check_filetype( $real_path );
+		$download_name = sanitize_file_name( wp_basename( $real_path ) );
+
+		nocache_headers();
+		header( 'Content-Type: ' . ( $file_type['type'] ? $file_type['type'] : 'application/octet-stream' ) );
+		header( 'Content-Disposition: attachment; filename="' . $download_name . '"' );
+		header( 'Content-Length: ' . (string) filesize( $real_path ) );
+		header( 'X-Content-Type-Options: nosniff' );
+		readfile( $real_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- streams the file without loading it into memory.
+		exit;
+	}
+
+	/**
+	 * Hides private files from the REST media list for users who can't manage uploads.
+	 *
+	 * @param array $query_args WP_Query arguments.
+	 * @return array
+	 */
+	public function hide_from_rest( $query_args ) {
+		if ( current_user_can( 'upload_files' ) ) {
+			return $query_args;
+		}
+		$query_args['meta_query']   = isset( $query_args['meta_query'] ) ? (array) $query_args['meta_query'] : array();
+		$query_args['meta_query'][] = array(
+			'key'     => '_acme_private',
+			'compare' => 'NOT EXISTS',
+		);
+		return $query_args;
+	}
+}
+```
+
+- **In a plugin** (recommended, §18), use the plugin's namespace, prefix and text domain.
+- **Narrow `acme_can_download`** to the real rule: a role, a membership, a paid order, or the user who uploaded the file. Never leave "any logged-in user" on a site where anyone can register.
+- **Private images** show as broken thumbnails in the Media Library, because the folder blocks them too. Tell the user that's expected. If editors need previews, serve them through the same handler with `Content-Disposition: inline`.
+- **Big files:** if the host supports `X-Sendfile` (Apache) or `X-Accel-Redirect` (nginx), let the server send the file after the PHP checks.
+
+**5. Files that visitors upload through forms** go through the same protected folder, with stricter checks:
+- the form has a nonce, and the route has rate limits (§15);
+- allow only the types the form needs (`'mimes' => array( 'pdf' => 'application/pdf', … )`), and check the real type with `wp_check_filetype_and_ext()`;
+- never accept SVG, HTML, PHP or archives;
+- check the size before handling the file, and save it with `wp_handle_upload( $file, array( 'test_form' => false, 'mimes' => $allowed_types ) )` while the `upload_dir` and random-name filters are on;
+- store the file's path with the submission. Only staff with the right capability can download it.
+
+**6. Check the protection works.** After setting it up, request a private file's real URL without logging in: `curl -I {uploads URL}/acme-private/{file}`. It must return 403. Request the download link while logged out: it must send you to the login page. Report both results, and treat a 200 as a critical security finding (§11.2).
+
 ---
 
 ## 8. Performance
@@ -2795,10 +3091,11 @@ Run this before reporting any task as done. Report each failed item with the com
 11a. **Editability:** no visible text, link or image is hard-coded. Every button has an editable label and URL, empty fields hide their element or section, and field groups use template or type location rules.
 11b. **Accessibility:** run the §13.9 checks. Report any check you couldn't run as "Not verified".
 11c. **Tests:** if `docs/scope.md` says tests are on, run every chosen suite (§14.6). All tests pass, and the task's new behaviour has tests.
-11d. **Security review:** §11.2 was run for this task. Every finding is fixed, or recorded in `docs/scope.md` as an accepted risk.
+11d. **Security review:** §11.2 was run for this task. Every finding is fixed, or recorded in `docs/scope.md` as an accepted risk. Private documents and images aren't reachable by their direct URL: a request without logging in returns 403 (§7.9).
 11e. **Names:** no single-letter or vague variable names in PHP or JS (§3.2).
 11f. **Repository:** `.gitignore` has the §3.6 entries, and `wp-config.php`, `.env` and keys aren't tracked (`git ls-files`).
 11g. **Content and setup:** every field, Customizer setting and menu the task created is filled with the design's words and images (§6.7). Content images are in the Media Library with alt text, and no template loads an image from `frontend/`. On a local site, `WP_ENVIRONMENT_TYPE` is set (§3.6) and permalinks are **Post name** (§8.7).
+11h. **Progress:** every feature of the task is ticked in `docs/scope.md`, the task is ticked in **Progress**, and no architectural choice was made without the user: anything open is listed under **Decisions needed**.
 12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate. `screenshot.png` exists in the theme root and is 1200 × 900 (§3.5). If an existing one is out of date or the wrong size, you asked the user before replacing it, and left it if they said no.
 13. **Report:** update `docs/scope.md` (task status, field inventory, decisions, new tasks), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If the task needs it, remind the user to save permalinks twice, with **Post name** selected (§8.7). If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1). Then ask whether to commit the task (§0.3 step 8), with no attribution lines in the message.
 
@@ -2873,7 +3170,7 @@ When a feature task passes its checks, and before you mark it done, act as a **c
 | Cross-site request forgery | State changes without a nonce, or with a nonce checked but no capability |
 | Injection | SQL built from input; unescaped output (stored, reflected or DOM-based XSS, including `innerHTML` in JS); `include` or `require` with input in the path |
 | Open redirect, SSRF | `wp_redirect()` to a user-supplied URL instead of `wp_safe_redirect()`; `wp_remote_get()` on a user-supplied URL instead of `wp_safe_remote_get()` |
-| Uploads | Missing type and size checks, no `wp_handle_upload()`, executable files accepted |
+| Uploads | Missing type and size checks, no `wp_handle_upload()`, executable files accepted, scripts allowed to run from `uploads/`, private documents or images reachable by their direct URL (§7.9) |
 | Secrets | Keys in theme files, Git, JS, localized script data, HTML, REST responses or logs |
 | Abuse | No rate limit on public write routes, logins, forms or expensive reads (§15.3); spam; enumeration |
 | Information leaks | Debug output, stack traces, raw database errors, version numbers, user emails in responses |
