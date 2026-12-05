@@ -10,7 +10,7 @@ It follows the open Agent Skills format, so it works with any agent that support
 
 | Area | What you get |
 |---|---|
-| **Planning** | First questions (classic or block, API, payments, WooCommerce); a quick audit of existing themes; `docs/scope.md` with tasks built one page at a time, starting with the header, footer and homepage |
+| **Planning** | First questions (classic or block, API, payments, WooCommerce); a quick audit of existing themes; `docs/scope.md` with tasks built one page at a time, starting with the header, footer and homepage; a commit offered after every task, optionally on its own `feature/{task}` branch, with no co-author lines |
 | **Design to WordPress** | `frontend/` HTML, Figma or Canva converted into templates where every text, button (label and link) and image is editable. The fields, repeater rows, Customizer settings and menus come already filled with the design's words, and its images are imported into the Media Library (logo, site icon, backgrounds, card and repeater images). |
 | **Architecture** | One folder layout, PSR-4 classes with `Init` registries, a Customizer pattern, navigation menus, and a classic or block mode |
 | **Security** | Escaping, sanitizing, nonces and capabilities, prepared SQL, and a security analyst review after every task, with your choice of fix for each finding |
@@ -44,12 +44,13 @@ When an agent works on a WordPress theme, the skill gives it:
 - **A `.gitignore` every time.** It ignores `node_modules/`, `vendor/`, `frontend/`, `docs/`, `tests/`, `wp-config.php`, `.env`, logs, database dumps and backups. The agent checks that `wp-config.php` and keys aren't tracked by Git now or in its history.
 - **`wp-config.php` on local sites.** The agent adds `define( 'WP_ENVIRONMENT_TYPE', 'local' );` if it's missing, because the theme shows ACF's screens only outside production. Without it, **ACF** is missing from the admin sidebar. Any other change to `wp-config.php` is made only after asking, and the agent never prints the file.
 - **Post name permalinks.** In the first task the agent sets permalinks to **Post name** (`/%postname%/`), asking first if a live site already uses another structure. After that task, and after adding post types, taxonomies or shop pages, it reminds you to open **Settings → Permalinks**, check that **Post name** is selected, and click **Save Changes** twice.
+- **A commit after every task, if you want one.** When a task is done, the agent asks whether to commit it, commit and push it, or leave it for now. It asks once whether you want a separate branch per task. If you do, each task is built on its own `feature/{task}` branch (`feature/t1-header-footer`, `feature/t2-homepage`, `feature/t3-events-page`), pushed with `-u`, and ready for a pull request. It stages only the task's files, never secrets, never force-pushes, and never merges or deletes a branch without asking. Commit messages name the task and never include co-author or "Generated with" lines. Each task's branch and commit hash are recorded in `docs/scope.md`.
 - **Readable code.** Variables say what they hold (`$event_query`, `filterForm`), never single letters like `e`, `t` or `$q`.
 - **A plan before any code, built one page at a time.** The agent breaks the work into tasks in `docs/scope.md` in the theme and waits for your approval before writing any code:
   - it starts with the header and footer, with the theme's foundation and default templates;
   - the homepage always comes next;
   - then it builds one page per task, together with everything that page needs (post types, single and archive templates, endpoints, scripts, fields);
-  - after each page it runs the checks and a security review, updates the scope and asks before moving on.
+  - after each page it runs the checks and a security review, updates the scope, asks whether to commit the task (on its own `feature/{task}` branch if you want one), and asks before moving on.
 
   Because the plan lives in a file, a new session picks up where the last one stopped.
 - **Optional tests, set up the way you want.** The agent asks whether you want automated tests. If you say yes, it asks in more depth:
@@ -335,6 +336,7 @@ Example requests:
 
 - "Create a new theme from the HTML in `frontend/`." (The agent first asks whether it should be classic or block, then writes `docs/scope.md` and asks about tests.)
 - "Continue the scope." (In a new session, the agent reads `docs/scope.md` and builds the next unfinished page.)
+- "Use a separate branch for each task." (Each task is then built on `feature/{task}`, and the agent asks to commit and push it when it's done.)
 - "/wordpress-oop-theme" on an existing theme. (The agent audits it into `docs/scope.md`, or continues the scope if one exists.)
 - "Run the security review on the Events page."
 - "Add Stripe payments for event tickets." (The agent asks about the provider's plugin first, then plugin or theme.)
@@ -362,7 +364,7 @@ For a new theme, or a design to convert:
    - **a final check of the whole theme.**
 
    Check the plan, change anything you like, and approve it. No code is written before you do.
-4. **One task at a time.** For each task, the agent builds it, runs the checks and tests, and runs a security review where you choose how each finding is handled. Then it marks the task done in `docs/scope.md` with the field inventory. It then tells you what it built and asks before starting the next page. Say "run all tasks" if you don't want it to stop between pages; it still stops on any failure.
+4. **One task at a time.** For each task, the agent builds it, runs the checks and tests, and runs a security review where you choose how each finding is handled. Then it marks the task done in `docs/scope.md` with the field inventory. It then tells you what it built, asks whether to commit the task (commit, commit and push, or not now), and asks before starting the next page. If you chose a separate branch per task, each task is built and committed on its own `feature/{task}` branch, such as `feature/t3-events-page`, ready for a pull request. The agent never merges or deletes branches without asking. Commit messages name the task and never include co-author or "Generated with" lines. Say "run all tasks" if you don't want it to stop between pages; it still stops on any failure.
 5. **Finish.** It runs the full checklist and a review by a second AI model, and adds `screenshot.png` (asking first if the theme already has one). Then it gives you the admin steps: changing the filled-in content, menus and the Customizer, or using the Site Editor, and saving permalinks twice.
 
 To pick up later, even in a new session or with another agent, say "continue the scope". The agent reads `docs/scope.md` and carries on from the first unfinished task.

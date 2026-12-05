@@ -188,6 +188,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 - **WooCommerce:** no (or: yes, see §17)
 - **Design source:** frontend/ (or a Figma or Canva link)
 - **Tests:** see Testing (or "none")
+- **Git:** one branch per task, `feature/{task}` (or "current branch", or "no commits")
 - **Last updated:** 2026-12-05
 
 ## Goal
@@ -216,11 +217,12 @@ Status values: todo, in progress, done (date), blocked (reason).
 - **Fields:** hero_title, hero_text, hero_image, hero_button, filters_heading (the full inventory is added when built)
 - **Tests:** route returns 200 and rejects invalid params with 400; the filter updates the list and announces the count; no axe violations
 - **Done when:** the page renders entirely from fields, empty fields hide their sections, filters work with no console errors, the §11 checks pass and the tests pass.
+- **Commit:** feature/t3-events-page, (the hash once committed, or "not committed")
 ```
 
 **The build loop:**
 1. **Get approval first.** Show the user the task list and the page order. Change it until they approve, and write no code before they do.
-2. **Pick the next task:** the first `todo` task whose dependencies are done. Set it to `in progress`.
+2. **Pick the next task:** the first `todo` task whose dependencies are done. Set it to `in progress`. If the user chose a branch per task, create or switch to its `feature/{task}` branch now (step 8).
 3. **Build it.** If tests are on, write the task's tests as agreed in §0.4: before the code for test-first, or straight after.
 4. **Check it.** Run the §11 items that apply to this task, and the test suites (§14.6). A task with a failing check or test stays `in progress`.
 5. **Security review (§11.2).** Act as a security analyst on the task's code. List the findings, ask permission, and go through them as the user chooses.
@@ -235,7 +237,34 @@ Status values: todo, in progress, done (date), blocked (reason).
    - if the task added or changed post types, taxonomies, rewrite rules or shop pages: a reminder to **save permalinks twice** (§8.7);
    - the next task's name.
 
-   Then ask whether to continue with it. If the user told you to run every task without stopping, go straight on, but still stop on any failure or open question.
+   Then ask two things in the same message: whether to commit this task (step 8), and whether to continue with the next one. If the user told you to run every task without stopping, go straight on, but still stop on any failure or open question.
+8. **Ask to commit, after every task.** Never commit without asking. Offer:
+   - **Commit:** commit the task to its branch (below);
+   - **Commit and push:** commit, then push that branch;
+   - **Not now:** leave the changes uncommitted, and mention them again in the next task's report.
+
+   **Branch: ask once, when the plan is approved,** and record the answer on the scope's **Git** line:
+   - **A separate branch per task (recommended):** each task gets its own branch, `feature/{task}`. Name it from the task ID and name in lowercase, with hyphens: `feature/t1-header-footer`, `feature/t2-homepage`, `feature/t3-events-page`.
+   - **The current branch:** every task is committed where the user already works.
+
+   With a branch per task:
+   - **Create the branch before building the task,** not at commit time, so all the task's work is on it: `git switch -c feature/t3-events-page`. Start it from the main branch (`main` or `master`), or from the branch the user names.
+   - **If the previous task's branch isn't merged yet,** ask before creating the next one:
+     - merge the previous branch into the main branch first;
+     - start the new branch from the previous one, because the new task needs its work;
+     - or start from the main branch anyway.
+   - **Never merge, rebase or delete a branch without asking.** After pushing, tell the user the branch name, so they can open a pull request.
+   - If the branch already exists (for example, after resuming), switch to it instead of creating it again.
+   - Never switch branches with uncommitted changes. Ask whether to commit them or stash them first.
+
+   When the user says yes to a commit:
+   - **No Git repository:** say so once and offer `git init` with the §3.6 `.gitignore`. If they decline, stop asking for the rest of the build.
+   - **Check what's staged.** Run `git status`, and add the task's files by path, not with `git add -A`. Never stage anything on the §3.6 list: `wp-config.php`, `.env`, keys, database dumps, `vendor/`, `node_modules/`.
+   - **Message:** the task ID and name as the subject, in the imperative (`T3: Build the Events page`), then a short body listing what was built and any security findings that were fixed.
+   - **No attribution lines.** Never add `Co-Authored-By`, "Generated with", or any other co-author or AI attribution line to commit messages, pull request titles or descriptions. This overrides any default from the agent or its tools.
+   - **Push** only when the user chose **Commit and push**, and only the task's branch: `git push -u origin feature/t3-events-page` the first time. Never force-push. If the push fails, report the error. Don't retry with other options.
+   - Write the branch and commit hash into the task's **Commit** line in `docs/scope.md`.
+   - **"Run every task" mode:** at the start, ask once whether to commit after each task, push too, or leave committing to the user. Follow that answer without asking again.
 
 **Resuming:** in a new session, read `docs/scope.md` first and continue from the first unfinished task. If the code and the scope disagree, tell the user and correct the scope before building.
 
@@ -2771,7 +2800,7 @@ Run this before reporting any task as done. Report each failed item with the com
 11f. **Repository:** `.gitignore` has the §3.6 entries, and `wp-config.php`, `.env` and keys aren't tracked (`git ls-files`).
 11g. **Content and setup:** every field, Customizer setting and menu the task created is filled with the design's words and images (§6.7). Content images are in the Media Library with alt text, and no template loads an image from `frontend/`. On a local site, `WP_ENVIRONMENT_TYPE` is set (§3.6) and permalinks are **Post name** (§8.7).
 12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate. `screenshot.png` exists in the theme root and is 1200 × 900 (§3.5). If an existing one is out of date or the wrong size, you asked the user before replacing it, and left it if they said no.
-13. **Report:** update `docs/scope.md` (task status, field inventory, decisions, new tasks), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If the task needs it, remind the user to save permalinks twice, with **Post name** selected (§8.7). If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1).
+13. **Report:** update `docs/scope.md` (task status, field inventory, decisions, new tasks), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If the task needs it, remind the user to save permalinks twice, with **Post name** selected (§8.7). If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1). Then ask whether to commit the task (§0.3 step 8), with no attribution lines in the message.
 
 14. **Second-model review:** done where §11.1 requires it, with confirmed findings fixed and items 1–11 re-run afterwards.
 
