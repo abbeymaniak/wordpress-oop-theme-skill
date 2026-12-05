@@ -92,7 +92,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
    - any post types and taxonomies it introduces, with their single and archive templates;
    - its endpoints, filters, forms, scripts and styles;
    - its tests, if tests are on;
-   - `screenshot.png` (§3.5), in the homepage task.
+   - `screenshot.png` (§3.5), in the homepage task. Ask before replacing an existing one.
 
    A feature that several pages share is built in the first page task that needs it. Later page tasks reuse it and say so under **Reuses**.
 3. **Last task. Finish:** run the full §11 checklist across the theme and the §11.1 second-model review, then write the final report.
@@ -449,7 +449,8 @@ WordPress shows this image in **Appearance → Themes** and in the Customizer. B
 - **File:** `screenshot.png` in the theme root, named exactly that, in lowercase.
 - **Size:** **1200 × 900 px**, a 4:3 ratio. This is the size the WordPress Theme Handbook recommends. Themes list it at about 387 × 290, so the larger file stays sharp on high-density screens. Don't use another size or ratio, because the image is cropped or letterboxed.
 - **Content:** the homepage as a logged-out visitor sees it, from the top of the page. Capture one viewport, not the full page. Include no admin bar, cookie banner, debug output or browser chrome.
-- **When:** if the theme has no `screenshot.png`, create one once the homepage renders. If one already exists, leave it alone unless the user asks you to replace it or you redesigned the homepage.
+- **When:** if the theme has no `screenshot.png`, create one once the homepage renders.
+- **An existing `screenshot.png` is never replaced without asking,** even after a redesign, and even if it has the wrong size. Ask first, for example: "The theme already has a `screenshot.png` (1200 × 900). Should I replace it with a new capture of the current homepage?" Mention its size, and say if it's the wrong size or looks out of date. Replace it only if the user says yes; otherwise leave it and note it in the report. Write any trial capture to a temporary file, never over `screenshot.png`.
 
 **How to capture it.** Use the WordPress homepage URL (for example `http://localhost/{site}/`). If WordPress can't run yet, use the homepage file in `frontend/` instead.
 
@@ -1992,7 +1993,7 @@ Use this section when the design comes from a connected design tool instead of `
 1. **Inventory each frame** as in §6.4 step 1.
 2. **Convert it:** follow §6.4 steps 2–7 and §6.5 (classic), or §12.5 steps 2–7 (block).
 3. **Compare.** Screenshot the built page at the frame's width and compare it with the design's screenshot. Fix spacing, type and colour differences, and list any left.
-4. **Take `screenshot.png` from the built homepage** (§3.5), never from the design file.
+4. **Take `screenshot.png` from the built homepage** (§3.5), never from the design file. If the theme already has one, ask before replacing it.
 5. **Report:**
    - the frame-to-template map;
    - the tokens you extracted;
@@ -2231,7 +2232,7 @@ Write `docs/scope.md` first (§0.2) and ask about tests (§0.3). Steps 1–4 bel
 2. Write `composer.json` with `"autoload": { "psr-4": { "Acme\\": "app/" }, "files": [ "app/Helpers/helpers.php" ] }` and `"require": { "php": ">=7.4" }`, then install WPCS and write `phpcs.xml.dist` (§3.4). Run `composer dump-autoload -o`.
 3. Write `header.php` (chrome plus `_partials/_site-nav.php`), `footer.php`, `index.php`, `page.php`, `single.php`, `archive.php`, `search.php`, `404.php`, and `template-parts/content-none.php`.
 4. Register image sizes in `Core::setup()` and menu locations in `Core\Menus` (§5.9). Seed menus only if asked.
-5. Once the homepage renders, add `screenshot.png` (§3.5) if the theme has none.
+5. Once the homepage renders, add `screenshot.png` (§3.5) if the theme has none. If it has one, ask before replacing it.
 6. Run §11.
 
 ### 9.2 Add a page template
@@ -2277,7 +2278,7 @@ Go through §10 top to bottom against the files in scope. Fix what you were aske
 - **Figma or Canva:** start with §6.6, then continue below.
 - **Classic:** follow §6.4 steps 1–7, write the field group (§6.5), and report the field inventory and the user steps.
 - **Block:** follow §12.5.
-- **Homepage:** if the theme has no `screenshot.png`, capture one from the converted homepage (§3.5).
+- **Homepage:** if the theme has no `screenshot.png`, capture one from the converted homepage (§3.5). If it has one, ask before replacing it.
 
 ## 10. Weak patterns and their replacements
 
@@ -2359,7 +2360,7 @@ Run this before reporting any task as done. Report each failed item with the com
 11a. **Editability:** no visible text, link or image is hard-coded. Every button has an editable label and URL, empty fields hide their element or section, and field groups use template or type location rules.
 11b. **Accessibility:** run the §13.9 checks. Report any check you couldn't run as "Not verified".
 11c. **Tests:** if `docs/scope.md` says tests are on, run every chosen suite (§14.6). All tests pass, and the task's new behaviour has tests.
-12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate. `screenshot.png` exists in the theme root, is exactly 1200 × 900, and shows the current homepage (§3.5).
+12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate. `screenshot.png` exists in the theme root and is 1200 × 900 (§3.5). If an existing one is out of date or the wrong size, you asked the user before replacing it, and left it if they said no.
 13. **Report:** update `docs/scope.md` (task status, field inventory, decisions, new tasks), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1).
 
 14. **Second-model review:** done where §11.1 requires it, with confirmed findings fixed and items 1–11 re-run afterwards.
@@ -2742,7 +2743,7 @@ Don't build Customizer settings in a block theme.
 3. Every visible string in patterns goes through `esc_html__()` or `esc_html_x()`. `render.php` files escape all output and hard-code no content.
 4. Block assets load only on pages that contain the block (check page source on a page with the block and one without).
 5. Custom blocks re-validate their attributes in PHP, and post meta used by bindings has `sanitize_callback` and `auth_callback`.
-6. `screenshot.png` exists and is 1200 × 900 (§3.5), captured from the homepage with the block templates in place.
+6. `screenshot.png` exists and is 1200 × 900 (§3.5), captured from the homepage with the block templates in place. An existing one is replaced only after asking the user.
 7. The report includes the §12.7 steps. If templates on an existing site changed, it also mentions **Reset** for any templates the site has customized.
 
 ---

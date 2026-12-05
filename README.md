@@ -31,7 +31,7 @@ When an agent works on a WordPress theme, the skill gives it:
   - **Figma:** variables become `theme.json` or CSS tokens, components become partials or patterns, and generated React code is rewritten as WordPress templates. Images are downloaded, because design-tool links expire.
   - **Canva:** Canva gives no layout structure, so the agent rebuilds each page from exports and tells you the result is approximate.
 - **An exact folder layout.** `app/Core`, `app/Pages`, `app/PostTypes`, `app/Classes` (each with an `Init.php` registry), `app/Traits`, `app/Helpers`, `template-parts/`, `_partials/`, `inc/`, `acf-json/`, and `assets/{dist,scripts,images,fonts,vendor}`.
-- **A theme screenshot.** If the theme has no `screenshot.png`, the agent captures the homepage at WordPress's recommended 1200 × 900 px with headless Chrome and checks the size. If it can't capture one, it tells you instead of shipping a placeholder.
+- **A theme screenshot.** If the theme has no `screenshot.png`, the agent captures the homepage at WordPress's recommended 1200 × 900 px with headless Chrome and checks the size. If the theme already has one, it asks you before replacing it. If it can't capture one, it tells you instead of shipping a placeholder.
 - **One class pattern.** A shared `Singleton` trait, PSR-4 autoloading through Composer with a fallback when `vendor/` is missing, constructors that only register hooks, and data getters that return raw data for templates to escape.
 - **A Customizer pattern.** One `Core\AdminCustomizer` class with a theme panel, sections and fields defined as data. Every setting is sanitized according to its control type, defaults live in one place, images are stored as attachment IDs, extra logos go in Site Identity, and live preview uses selective refresh. Templates read values through an `acme_mod()` helper.
 - **Navigation menus.** Menu locations are registered in a `Core\Menus` class and rendered from one partial. The skill explains what the theme does in code and what the site owner does in **Appearance → Menus**, with three opt-in ways to create menus automatically (starter content, a safe one-time setup on theme activation, WP-CLI). It also gives the admin steps the agent must pass on to you.
@@ -322,7 +322,7 @@ For a new theme, or a design to convert:
 
    Check the plan, change anything you like, and approve it. No code is written before you do.
 4. **One task at a time.** For each task, the agent builds it, runs the checks and tests, and marks it done in `docs/scope.md` with the field inventory. It then tells you what it built and asks before starting the next page. Say "run all tasks" if you don't want it to stop between pages; it still stops on any failure.
-5. **Finish.** It runs the full checklist and a review by a second AI model, and adds `screenshot.png`. Then it gives you the admin steps: filling in fields, setting up menus and the Customizer, or using the Site Editor.
+5. **Finish.** It runs the full checklist and a review by a second AI model, and adds `screenshot.png` (asking first if the theme already has one). Then it gives you the admin steps: filling in fields, setting up menus and the Customizer, or using the Site Editor.
 
 To pick up later, even in a new session or with another agent, say "continue the scope". The agent reads `docs/scope.md` and carries on from the first unfinished task.
 
