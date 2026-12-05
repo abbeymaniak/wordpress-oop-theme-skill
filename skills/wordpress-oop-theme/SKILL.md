@@ -1,6 +1,6 @@
 ---
 name: wordpress-oop-theme
-description: Build or extend WordPress themes, either classic (PHP templates, ACF fields, Customizer) or block-based (Gutenberg / Full Site Editing with theme.json, HTML templates, patterns and custom blocks), on a namespaced, class-per-responsibility PHP architecture (app/Core, app/Pages, app/PostTypes, app/Blocks, app/Classes with Init registries) with hardened security and performance. Converts static HTML in the theme's frontend/ folder, or a Figma or Canva design read through MCP, into templates where every text, button, link and image is editable. Plans the work page by page in docs/scope.md, builds one page at a time, and asks whether to write tests. Use when creating a theme (asks classic or block first), adding a page, post type, block, endpoint, setting, menu or asset, or reviewing or refactoring a theme. Not for plugins.
+description: Build or extend WordPress themes, either classic (PHP templates, ACF fields, Customizer) or block-based (Gutenberg / Full Site Editing with theme.json, HTML templates, patterns and custom blocks), on a namespaced, class-per-responsibility PHP architecture (app/Core, app/Pages, app/PostTypes, app/Blocks, app/Classes with Init registries) with hardened security and performance. Converts static HTML in the theme's frontend/ folder, or a Figma or Canva design read through MCP, into templates where every text, button, link and image is editable. Plans the work page by page in docs/scope.md and asks whether to write tests. Asks first about theme type, APIs, payments and WooCommerce, audits existing themes, runs a security review after each task, and can put custom features in a companion plugin. Use when creating a theme, adding a page, post type, block, endpoint, setting, menu or asset, or reviewing or refactoring a theme. Not for third-party plugins.
 license: MIT
 compatibility: Classic and block WordPress themes. Targets WordPress 6.7+ and PHP 7.4+. Advanced Custom Fields (PRO for repeaters and ACF blocks) optional.
 metadata:
@@ -23,31 +23,58 @@ Apply this skill when you:
 - turn the static HTML in a theme's `frontend/` folder into WordPress templates;
 - turn a Figma or Canva design, read through a connected MCP server, into WordPress templates (§6.6);
 - add a page, custom post type, block, taxonomy behaviour, endpoint, setting, menu, image size, or script/style to a theme with an `app/` folder of PSR-4 classes and `Init.php` registries;
-- review or refactor such a theme.
+- review or refactor such a theme (an existing theme gets a quick audit first, §0.2);
+- add an API (§15), payments (§16) or WooCommerce support (§17);
+- build a custom feature as a companion plugin with the same class pattern (§18).
 
-Do not apply the structure to plugins or to child themes of third-party themes. For those, apply only §7 (security) and §8 (performance).
+Do not apply the structure to third-party plugins or to child themes of third-party themes. For those, apply only §7 (security) and §8 (performance).
 
-### 0.1 First decision: classic or block theme?
+### 0.1 First questions: theme type, API, payments, WooCommerce
 
-Settle this before anything else. Everything after it depends on the answer.
+Settle these before anything else. Everything after them depends on the answers.
 
-**Existing theme: detect it, don't ask.**
+**Theme type. For an existing theme, detect it; don't ask:**
 - It is a **block theme** if `templates/index.html` exists. This is what `wp_is_block_theme()` checks.
 - It is a **classic theme** if it has `index.php` and no `templates/index.html`.
 - State what you detected in your first message.
 
-**New theme, or the repository doesn't settle it: ask the user once, and wait for the answer.** Use your question tool if you have one. Never pick a default. Ask:
+**WooCommerce. Detect it too:** check for `wp-content/plugins/woocommerce/`, an active WooCommerce in `wp plugin list` if WP-CLI is available, or a `woocommerce/` folder in the theme.
 
-> Should this be a **classic theme** or a **block theme (Gutenberg / Full Site Editing)**?
+**Ask the rest together, in one round, and wait for the answers.** Use your question tool if you have one, with one question each. Never pick a default for the theme type, and skip any question the repository or the user has already answered.
+
+> **1. Should this be a classic theme or a block theme (Gutenberg / Full Site Editing)?**
 >
 > - **Classic:** PHP templates. Editors fill in fields on each page (ACF): text, button label and link, images, repeatable cards. Site-wide details are set in **Appearance → Customize**, and menus in **Appearance → Menus**. Best when the layout is fixed and editors only change content.
 > - **Block (Gutenberg):** `theme.json` plus HTML templates, patterns and blocks. Editors change everything visually in **Appearance → Editor**: they edit text and buttons in place, swap images, and add, remove or reorder sections. Menus use the Navigation block. Best when editors should control layout as well as content.
+>
+> **2. Will the site create its own API?**
+>
+> - **No.**
+> - **Yes, for the site's own pages:** filters, "load more", forms that send data in the background.
+> - **Yes, for outside apps or services:** a mobile app, partners, other websites, or webhooks that receive data.
+> - **Not sure yet:** I'll ask again when a feature needs one.
+>
+> **3. Will the site take payments?**
+>
+> - **No.**
+> - **Yes, through a WooCommerce shop.**
+> - **Yes, without a shop:** donations, bookings, membership or event fees, one-off payments.
+> - **Not sure yet.**
+>
+> **4. Is this a WooCommerce shop?** Ask this only if you found the WooCommerce plugin or the user mentioned a shop or products: "I found the WooCommerce plugin. Is this a WooCommerce shop?"
+
+**Then:**
+- **API:** follow §15 for every route.
+- **Payments:** follow §16. Ask about the provider when the payment task comes up.
+- **WooCommerce:** follow §17.
+- **Custom features:** ask whether each one should be a plugin or part of the theme when you write the scope (§18).
+- Record every answer at the top of `docs/scope.md`.
 
 **Then follow the mode map:**
 
 | Section | Classic | Block |
 |---|---|---|
-| §0.2–§0.3 scope and test questions | ✔ | ✔ |
+| §0.1–§0.4 first questions, audit, scope and test questions | ✔ | ✔ |
 | §1–§2 placeholders, non-negotiables | ✔ | ✔ |
 | §3 folder structure | §3 | §12.1 (replaces §3's template folders) |
 | §3.4 coding standards, §4 bootstrap, §5.1–§5.7 class pattern | ✔ | ✔ |
@@ -57,7 +84,11 @@ Settle this before anything else. Everything after it depends on the answer.
 | §6.6 design from Figma or Canva | ✔ | ✔ (the input steps; output follows §12.5) |
 | §7 security, §8 performance, §10 weak patterns, §11 checklist | ✔ | ✔, plus the §12.8 additions |
 | §13 accessibility | ✔ | ✔ (§13.8 for block specifics) |
-| §14 tests (if chosen in §0.3) | ✔ | ✔ |
+| §14 tests (if chosen in §0.4) | ✔ | ✔ |
+| §3.6 `.gitignore` and `wp-config.php` | ✔ | ✔ |
+| §11.2 security review, §11.3 review lenses | ✔ | ✔ |
+| §15 APIs, §16 payments, §18 plugin or theme | ✔ | ✔ |
+| §17 WooCommerce | ✔ | ✔ (block templates instead of PHP overrides, §17.2) |
 
 **Before writing any code, establish these facts.** Read them from the repository and ask only if they are missing:
 
@@ -71,7 +102,49 @@ Settle this before anything else. Everything after it depends on the answer.
 | Project rules | `AGENTS.md` / `CLAUDE.md`. These override defaults in this file. |
 
 
-### 0.2 Plan the work in `docs/scope.md`, then build one page at a time
+### 0.2 Existing theme: quick audit first, or continue the scope
+
+When this skill runs on a theme that already exists:
+
+**If `docs/scope.md` exists, continue it:**
+1. Read it, and check that the code still matches it: tasks marked done exist, and nothing big was added outside the scope.
+2. Tell the user where things stand, for example: "6 of 9 tasks done. Next: T7, Careers page."
+3. Ask before starting the next unfinished task. If every task is done, ask what the next feature is, and add it as a task (§0.3) before building it.
+
+**If there is no `docs/scope.md`, do a quick audit first.** It's read-only: change nothing. Aim for an overview in minutes, not a full review.
+1. **Basics:** the theme type (§0.1), the `style.css` header and versions, and the required WordPress and PHP versions.
+2. **Structure:** how the theme compares with §3. Look at the `app/` classes and `Init.php` registries, the size of `functions.php`, and where templates and partials live.
+3. **Inventory:**
+   - templates and the pages that use them;
+   - post types, taxonomies and ACF field groups;
+   - menus, Customizer settings and blocks;
+   - endpoints (`register_rest_route`, `wp_ajax_`, `admin_post_`) and forms.
+4. **Plugins that matter:** ACF, WooCommerce, payment, forms, caching and security plugins. Read the `wp-content/plugins/` folder names, or use `wp plugin list` if WP-CLI is available.
+5. **Quick risk scan** for §10 patterns, with `file:line` for each:
+   - variables echoed without escaping;
+   - `$_GET`, `$_POST` or `$_REQUEST` read without sanitizing;
+   - state changes with no nonce;
+   - `$wpdb` with interpolated values;
+   - `posts_per_page => -1` and `query_posts`;
+   - unpinned CDN scripts;
+   - `outline: none`;
+   - single-letter variable names.
+6. **Repository:** Composer, WPCS, tests, `.gitignore`, and whether `wp-config.php`, `.env` or keys are tracked by Git (§3.6).
+
+Write the results into a new `docs/scope.md`:
+- the §0.3 header;
+- an **Existing (audit, {date})** section listing what's already built, each item marked `done`;
+- an **Audit findings** section grouping the problems found (security, performance, accessibility, structure), each as a candidate task.
+
+Then show the user a summary. Ask:
+- which findings to schedule;
+- what new feature they want next;
+- any §0.1 question the audit didn't settle (API, payments, WooCommerce);
+- the test question (§0.4).
+
+Don't fix anything until the user approves the scope.
+
+### 0.3 Plan the work in `docs/scope.md`, then build one page at a time
 
 Plan before you write any code. Write the plan to `docs/scope.md` in the theme root. It lives in a file, not in the chat, so the work survives across sessions and anyone (or any agent) can pick it up.
 
@@ -79,25 +152,28 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 - **Always:** for a new theme, for building from a design (`frontend/`, Figma or Canva), and for any request that needs more than about three tasks.
 - **Small single changes** (one setting, one fix): don't create a scope. If `docs/scope.md` already exists, add the change as a task and mark it done when finished.
 
-**How to split the work.** Start with the header and footer, then build page by page. Each page is one task, together with every feature that page needs, so each task ends with a working, reviewable page.
+**How to split the work.** Start with the header and footer, then the homepage, then the other pages one by one. Each page is one task, together with every feature that page needs, so each task ends with a working, reviewable page.
 
 1. **T1. Header and footer.** Lay down the foundation first, because the header and footer need it:
-   - **Foundation:** the §3 tree, `style.css`, `functions.php`, `composer.json`, `Core` and `Assets` (§9.1 steps 1–2), the WPCS setup (§3.4), and the test setup from §14 if the user chose tests.
+   - **Foundation:** the §3 tree, `style.css`, `functions.php`, `composer.json`, `.gitignore` (§3.6), `Core` and `Assets` (§9.1 steps 1–2), the WPCS setup (§3.4), the test setup from §14 if the user chose tests, and the WooCommerce class and `woocommerce/` folder (§17) for a shop.
    - **Classic:** `header.php`, `footer.php`, the navigation menus (§5.9), the Customizer settings they read (§5.8), and the default templates that wrap them (`index.php`, `page.php`, `single.php`, `archive.php`, `search.php`, `404.php`).
    - **Block:** `theme.json`, `parts/header.html`, `parts/footer.html`, the Navigation block and the default templates (§12).
    - **Either way:** the skip link, focus styles and mobile menu (§13.1–§13.3), and tests for the header and footer if tests are on.
-2. **T2 to Tn. One task per page.** Each page task includes:
+2. **T2. Homepage.** Always the first page, built straight after T1. It includes everything a page task includes (below), plus:
+   - the post types, queries and features it shows (latest events, news), which later pages reuse;
+   - `screenshot.png` (§3.5). Ask before replacing an existing one.
+3. **T3 to Tn. One task per remaining page.** Each page task includes:
    - the page's template, template part and page class (classic), or its template and patterns (block);
    - its field group (§6.5) or blocks;
    - any post types and taxonomies it introduces, with their single and archive templates;
    - its endpoints, filters, forms, scripts and styles;
    - its tests, if tests are on;
-   - `screenshot.png` (§3.5), in the homepage task. Ask before replacing an existing one.
+   - for a custom feature (§18), whether it's built as a plugin or in the theme, decided when you write the scope.
 
    A feature that several pages share is built in the first page task that needs it. Later page tasks reuse it and say so under **Reuses**.
-3. **Last task. Finish:** run the full §11 checklist across the theme and the §11.1 second-model review, then write the final report.
+4. **Last task. Finish:** run the full §11 checklist across the theme and the §11.1 second-model review, then write the final report.
 
-**Page order.** Propose an order, and let the user change it. Build the homepage first if it mostly holds its own content. If it mainly shows content that other pages own (latest events, news), build those pages first, so the homepage reuses their post types and queries.
+**Page order.** The homepage always comes first, as T2, after the foundation, header, footer and default templates in T1. Propose an order for the remaining pages, and let the user change it.
 
 **`docs/scope.md` format:**
 
@@ -105,6 +181,9 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 # Scope: Acme theme
 
 - **Theme type:** classic
+- **API:** none (or: own pages only; outside apps, see §15)
+- **Payments:** none (or: provider, through a plugin or custom, see §16)
+- **WooCommerce:** no (or: yes, see §17)
 - **Design source:** frontend/ (or a Figma or Canva link)
 - **Tests:** see Testing (or "none")
 - **Last updated:** 2026-12-05
@@ -119,7 +198,10 @@ One or two sentences: what the user asked for.
 - 2026-12-05: Events use a custom post type, not posts, because they need a date field and archive. (Decided with the user.)
 
 ## Testing
-Only if tests are on: the answers from §0.3 (types, tools, environment, approach, CI, focus, data) and the run commands.
+Only if tests are on: the answers from §0.4 (types, tools, environment, approach, CI, focus, data) and the run commands.
+
+## Security
+Findings from §11.2 reviews: ID, finding, decision (fixed with A or B, or ignored as an accepted risk), date.
 
 ## Tasks
 Status values: todo, in progress, done (date), blocked (reason).
@@ -137,15 +219,18 @@ Status values: todo, in progress, done (date), blocked (reason).
 **The build loop:**
 1. **Get approval first.** Show the user the task list and the page order. Change it until they approve, and write no code before they do.
 2. **Pick the next task:** the first `todo` task whose dependencies are done. Set it to `in progress`.
-3. **Build it.** If tests are on, write the task's tests as agreed in §0.3: before the code for test-first, or straight after.
+3. **Build it.** If tests are on, write the task's tests as agreed in §0.4: before the code for test-first, or straight after.
 4. **Check it.** Run the §11 items that apply to this task, and the test suites (§14.6). A task with a failing check or test stays `in progress`.
-5. **Update `docs/scope.md`:**
+5. **Security review (§11.2).** Act as a security analyst on the task's code. List the findings, ask permission, and go through them as the user chooses.
+6. **Update `docs/scope.md`:**
    - set the task to `done (date)`, and fill in its field inventory;
    - add any decisions taken;
    - add any new work you found as new tasks at the end. Never grow the current task silently.
-6. **Report and ask.** Send a short message:
+7. **Report and ask.** Send a short message:
    - what was built;
    - the results of the checks and tests;
+   - the security findings and what was decided for each;
+   - if the task added or changed post types, taxonomies, rewrite rules or shop pages: a reminder to **save permalinks** (§8.7);
    - the next task's name.
 
    Then ask whether to continue with it. If the user told you to run every task without stopping, go straight on, but still stop on any failure or open question.
@@ -154,7 +239,7 @@ Status values: todo, in progress, done (date), blocked (reason).
 
 **Changes mid-way:** when the user asks for something new, add it as a task. Confirm where it goes in the order, rather than folding it into the current task.
 
-### 0.3 Ask about tests, and ask in depth if the answer is yes
+### 0.4 Ask about tests, and ask in depth if the answer is yes
 
 Ask this while writing the scope, before T1, and record the answers in the scope's **Testing** section. If the repository already has tests (`tests/`, `phpunit.xml*`, `playwright.config.*`), don't ask: follow the existing setup and say so.
 
@@ -185,7 +270,7 @@ Round 1:
    - **Test-first:** write the tests before the code, for each task.
    - **All at the end:** not recommended, because bugs surface late.
 4. **Should tests run automatically on GitHub?**
-   - **Yes:** a GitHub Actions workflow runs on every push and pull request.
+   - **Yes:** a GitHub Actions workflow runs on every push and pull request. The `tests/` folder must then be in the repository, so remove `/tests/` from `.gitignore` (§3.6).
    - **No:** tests run locally only.
 
 Round 2 (skip the questions that the round 1 answers made irrelevant):
@@ -237,6 +322,7 @@ When you extend an existing theme, keep its existing option keys, theme-mod keys
 10. **Prefix every global symbol** (functions, constants, handles, options, hooks, cache keys, REST namespace) with the theme prefix.
 11. **Everything a visitor sees is editable.** Every text, button (label **and** link), image and repeated item comes from a field, block, menu, Customizer setting or post data. Hard-coded content in a template is a defect (§6.4, §12.3).
 12. **Accessible to WCAG 2.2 AA.** Use native elements first, with a visible focus indicator, full keyboard support, labelled controls, alt text written for each image's purpose, and reduced-motion support (§13).
+13. **Secrets never leave the server.** API and payment keys live in `wp-config.php` constants or a settings field with autoload off (§16.4). They never appear in theme files, Git, JS, REST responses or logs, and `.gitignore` keeps `wp-config.php` and `.env` out of the repository (§3.6).
 
 ---
 
@@ -248,6 +334,7 @@ Create exactly this layout. Omit a folder only when the theme has nothing to put
 acme/
 ├── style.css                    # Theme header (§3.3). No build output here.
 ├── screenshot.png               # 1200×900 capture of the homepage (§3.5)
+├── .gitignore                   # §3.6
 ├── functions.php                # Bootstrap only (§4).
 ├── index.php                    # Required fallback template.
 ├── header.php                   # <head>, wp_head(), body open, site nav partial. No page data queries.
@@ -290,6 +377,7 @@ acme/
 │   ├── template-tags.php        # Prefixed template-tag functions (acme_posted_on(), …)
 │   └── template-functions.php   # Small procedural filters (body_class, pingback). No bootstrapping.
 ├── acf-json/                    # ACF Local JSON. Only if ACF is used.
+├── woocommerce/                 # WooCommerce template overrides. Only for a shop (§17.2).
 ├── frontend/                    # Static HTML/CSS/JS from the design. Reference input only (§6.4).
 ├── assets/
 │   ├── dist/output.css          # Compiled CSS (committed build output)
@@ -328,6 +416,10 @@ Do not create `inc/customizer.php`, a top-level `js/` folder, or a `components/`
 
 - **Classes:** StudlyCaps. The file name equals the class name (`Events.php` → `Acme\Pages\Events`). Namespace equals folder.
 - **Methods:** `snake_case`, verb first (`get_events()`, `enqueue_assets()`, `register_routes()`). Don't mix in camelCase.
+- **Variables and parameters, in PHP and JavaScript, say what they hold:** `$event_query`, `$hero_button`, `$request_count`, `filterForm`, `resultsList`, `menuToggle`.
+  - Never use single letters or vague abbreviations, including in callbacks, loops and `catch` blocks: write `( event ) =>`, `catch ( error )`, `index`, `element`.
+  - Banned examples: `$q`, `$r`, `$x`, `e`, `t`, `n`, `el`, `cb`, `arr`, `tmp`, `data2`.
+  - Never hand-minify JavaScript; minifying is a build step.
 - **Templates:** `page-{name}.php`, `archive-{post-type}.php`, `template-parts/content-{name}.php`, `template-parts/single/content-{post-type}.php`, `_partials/_{name}.php`.
 - **Page template names:** `{name}` must not equal any page's slug. Otherwise the template hierarchy applies the file silently and `is_page_template()` returns false.
 - **Script and style handles:** `acme-{name}` (`acme-events`).
@@ -471,6 +563,63 @@ file screenshot.png                                # Linux
 - If Chrome or Chromium isn't installed, use Playwright only if the project already has it (`npx playwright screenshot --viewport-size=1200,900 URL screenshot.png`). Otherwise use any other headless browser that's already there. Don't install a browser or add a package just for this.
 - Open the PNG and look at it. The hero text, logo and navigation must be visible. If the file is over about 1 MB, say so in the report rather than adding an optimizer.
 - If you can't capture it at all, don't ship a blank or generic placeholder. In the report, say that `screenshot.png` is missing and ask the user to save a 1200 × 900 PNG of the homepage in the theme root.
+
+### 3.6 `.gitignore` and `wp-config.php`
+
+**Always add a `.gitignore` to the theme root.** If one exists, add the missing lines and never remove the user's own.
+
+```gitignore
+# Dependencies: installed on deploy
+/node_modules/
+/vendor/
+
+# Design source, planning and tests: kept out of the repository
+/frontend/
+/docs/
+/tests/
+
+# Secrets and local configuration
+wp-config.php
+.env
+.env.*
+auth.json
+
+# Logs, caches and OS files
+*.log
+.DS_Store
+.phpunit.result.cache
+.phpunit.cache/
+/test-results/
+/playwright-report/
+```
+
+- **`/vendor/`:** the §4 fallback autoloader runs the theme without `vendor/`. If the theme has runtime Composer packages and is deployed with `git pull` and no `composer install`, remove `/vendor/` from the list, and tell the user why.
+- **`/docs/`, `/tests/`, `/frontend/` are ignored on purpose,** so `docs/scope.md`, reviews, tests and the design stay on the machine that has them. Tell the user once:
+  - **Plan:** teammates and other machines won't get the plan. To share it, remove `/docs/`.
+  - **Tests:** if the user chose tests that run on GitHub (§0.4), CI can't run tests that aren't in the repository. Ask whether to remove `/tests/` from the list.
+
+**If the Git repository is the whole WordPress install** (`.git` sits next to `wp-config.php` or `wp-load.php`), the root `.gitignore` also needs:
+
+```gitignore
+/wp-config.php
+/wp-content/uploads/
+/wp-content/cache/
+/wp-content/upgrade/
+/wp-content/debug.log
+.env
+```
+
+**Check what's already tracked.** Run `git ls-files wp-config.php .env auth.json`, from the repository root.
+- A `.gitignore` doesn't untrack files Git already tracks. If any of these are tracked, tell the user.
+- Ask before running `git rm --cached` on them.
+- Explain that any password or key already pushed is in the history and must be changed (rotated).
+
+**`wp-config.php` itself:**
+- It lives outside the theme. Edit it only after asking.
+- Never print its contents into the chat, a file or a commit: it holds the database password and salts.
+- Integration secrets go there as constants (§16.4).
+- **Local site:** suggest `WP_DEBUG`, `WP_DEBUG_LOG`, `WP_DEBUG_DISPLAY` set to `false`, and `WP_ENVIRONMENT_TYPE` set to `'local'`.
+- **Production:** suggest `DISALLOW_FILE_EDIT` set to `true`, and `WP_DEBUG` set to `false`.
 
 ---
 
@@ -2219,6 +2368,9 @@ Escape theme mods on output like any other data: `echo esc_html( acme_mod( 'acme
 
 - Before adding a rewrite rule, check whether core already provides it. Pages already accept `/page/N/`, and CPT archives get pagination through `has_archive`.
 - Add custom rules on `init`, and flush only on `after_switch_theme`. Never flush at runtime.
+- **Remind the user to save permalinks** after any task that adds or changes post types, taxonomies, rewrite rules or WooCommerce pages, and after activating the theme:
+
+  > Go to **Settings → Permalinks** and click **Save Changes**. You don't need to change anything. This refreshes WordPress's URL rules, so new pages, post types and archives don't show "Page not found".
 
 ---
 
@@ -2226,7 +2378,7 @@ Escape theme mods on output like any other data: `echo esc_html( acme_mod( 'acme
 
 ### 9.1 New theme
 
-Write `docs/scope.md` first (§0.2) and ask about tests (§0.3). Steps 1–4 below are task T1 (header and footer), and each page is its own task after it.
+Write `docs/scope.md` first (§0.3) and ask about tests (§0.4). Steps 1–4 below are task T1 (header and footer), and each page is its own task after it.
 
 1. Create the §3 tree. Write `style.css` (§3.3), `functions.php` (§4), `inc/define-paths.php`, `app/Traits/Singleton.php`, the three `Init.php` registries, and `Core`, `Assets` and `AdminCustomizer`.
 2. Write `composer.json` with `"autoload": { "psr-4": { "Acme\\": "app/" }, "files": [ "app/Helpers/helpers.php" ] }` and `"require": { "php": ">=7.4" }`, then install WPCS and write `phpcs.xml.dist` (§3.4). Run `composer dump-autoload -o`.
@@ -2269,7 +2421,7 @@ Write `docs/scope.md` first (§0.2) and ask about tests (§0.3). Steps 1–4 bel
 
 ### 9.6 Refactor or review existing code
 
-Go through §10 top to bottom against the files in scope. Fix what you were asked to touch, and list the rest with `file:line` references in your report. Don't change saved keys (§1).
+Go through §10 top to bottom against the files in scope, and apply the §11.3 lenses (oversights, bugs, bottlenecks). Fix what you were asked to touch, and list the rest with `file:line` references in your report. Don't change saved keys (§1). For a whole existing theme, start with the §0.2 audit.
 
 ---
 
@@ -2360,8 +2512,11 @@ Run this before reporting any task as done. Report each failed item with the com
 11a. **Editability:** no visible text, link or image is hard-coded. Every button has an editable label and URL, empty fields hide their element or section, and field groups use template or type location rules.
 11b. **Accessibility:** run the §13.9 checks. Report any check you couldn't run as "Not verified".
 11c. **Tests:** if `docs/scope.md` says tests are on, run every chosen suite (§14.6). All tests pass, and the task's new behaviour has tests.
+11d. **Security review:** §11.2 was run for this task. Every finding is fixed, or recorded in `docs/scope.md` as an accepted risk.
+11e. **Names:** no single-letter or vague variable names in PHP or JS (§3.2).
+11f. **Repository:** `.gitignore` has the §3.6 entries, and `wp-config.php`, `.env` and keys aren't tracked (`git ls-files`).
 12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate. `screenshot.png` exists in the theme root and is 1200 × 900 (§3.5). If an existing one is out of date or the wrong size, you asked the user before replacing it, and left it if they said no.
-13. **Report:** update `docs/scope.md` (task status, field inventory, decisions, new tasks), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1).
+13. **Report:** update `docs/scope.md` (task status, field inventory, decisions, new tasks), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If the task needs it, remind the user to save permalinks (§8.7). If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1).
 
 14. **Second-model review:** done where §11.1 requires it, with confirmed findings fixed and items 1–11 re-run afterwards.
 
@@ -2394,6 +2549,7 @@ Theme slug/prefix: {acme}. Text domain: {acme}. Targets WordPress 6.7+, PHP 7.4+
 
 Changed files: {list}. Diff: {output of `git diff {base}`; if not a git repo, the full changed files}.
 
+Look for three kinds of problem: OVERSIGHTS (what the task asked for but the code doesn't do: unhandled empty, error or logged-out states, missing plugin, missing editability, translation or tests), BUGS (wrong logic, edge cases, PHP notices, JS errors, broken markup) and BOTTLENECKS (repeated or unbounded queries, N+1, uncached remote calls, growing autoloaded options, heavy or render-blocking assets, work on every request).
 Check ONLY for real defects against these rules:
 1. Output: every dynamic value escaped late for its context (esc_html, esc_attr, esc_url, wp_kses_post, wp_json_encode for JS). No translation function called on a variable. No `echo` missing before esc_*.
 2. Input: wp_unslash + type-specific sanitizer on every superglobal; enums allowlisted; numbers clamped; no request-controlled -1 or unbounded per_page.
@@ -2403,8 +2559,10 @@ Check ONLY for real defects against these rules:
 6. Editability: no visible text, link or image hard-coded in templates, patterns or render.php; every button has an editable label and URL; field groups located by template/type, not page ID.
 7. Structure: prefixed globals; classes register hooks only in hooks(); no fatal if ACF or vendor/ is missing; block markup valid (block mode); docblocks present; no comments that restate code, banners or commented-out code.
 8. Accessibility (WCAG 2.2 AA): native button/link/form elements; every control has a visible label or accessible name; visible :focus-visible styles, no outline removal; keyboard support with Escape and focus return for menus and dialogs; alt text by purpose; live region for AJAX results; reduced-motion guards; no maximum-scale in the viewport meta.
+9. Naming: no single-letter or vague variable names in PHP or JS (e, t, n, el, $q, $r, tmp).
+10. APIs and secrets: rate limits on public write routes and expensive reads; no secret in code, JS, REST responses, logs or Git; webhooks verify signatures; payment amounts computed on the server.
 
-For each finding give: file:line, severity (blocker | should-fix | nit), the rule number, a concrete failure scenario (input or state -> wrong result), and the fix.
+For each finding give: file:line, severity (blocker | should-fix | nit), the lens (oversight | bug | bottleneck) or the rule number, a concrete failure scenario (input or state -> wrong result), and the fix.
 Do not summarize the change, do not praise, do not report style preferences that the rules above do not cover.
 If you find nothing, answer exactly: No findings.
 ```
@@ -2416,6 +2574,67 @@ If you find nothing, answer exactly: No findings.
 4. **Report** which model reviewed, each finding with its outcome (fixed / rejected, with the reason / deferred), and anything still open. If the project keeps a `docs/reviews/` folder, also save the review there as `docs/reviews/{YYYY-MM-DD}-{topic}.md`.
 
 Never mark a required review as passed without one actually happening, and never drop a finding from the report because you disagree with it. List it as rejected and say why.
+
+### 11.2 Security review after every feature task
+
+When a feature task passes its checks, and before you mark it done, act as a **cybersecurity analyst**. Review the task's code the way an attacker would. The user can also ask for this review at any time, for example: "run the security review".
+
+**Scope:** the files the task changed, plus anything they call or that calls them.
+
+**Check every entry point:** REST and AJAX routes, admin-post handlers, forms, query variables, shortcodes and block attributes, webhooks, uploads and cron jobs. Look for:
+
+| Threat | What to look for |
+|---|---|
+| Broken access control | Missing or weak `permission_callback` or capability checks. IDOR: can one user read or change another user's data by changing an ID? |
+| Cross-site request forgery | State changes without a nonce, or with a nonce checked but no capability |
+| Injection | SQL built from input; unescaped output (stored, reflected or DOM-based XSS, including `innerHTML` in JS); `include` or `require` with input in the path |
+| Open redirect, SSRF | `wp_redirect()` to a user-supplied URL instead of `wp_safe_redirect()`; `wp_remote_get()` on a user-supplied URL instead of `wp_safe_remote_get()` |
+| Uploads | Missing type and size checks, no `wp_handle_upload()`, executable files accepted |
+| Secrets | Keys in theme files, Git, JS, localized script data, HTML, REST responses or logs |
+| Abuse | No rate limit on public write routes, logins, forms or expensive reads (§15.3); spam; enumeration |
+| Information leaks | Debug output, stack traces, raw database errors, version numbers, user emails in responses |
+| Payments | Amount taken from the request, unverified webhooks, no idempotency (§16) |
+| Dependencies | `composer audit` and `npm audit --omit=dev` if those tools are available; third-party scripts not pinned |
+
+Apply the review lenses too (§11.3): **oversights, bugs and bottlenecks** in the same code.
+
+**Report, then ask permission. Never fix anything before the user chooses.**
+1. **List the findings** in a table: ID (`S1`, `S2`, …), severity (critical, high, medium, low), title, `file:line`, and what an attacker could do. If there are none, say "No security findings" and list what you checked.
+2. **Ask** (with your question tool):
+   - **Fix all, with the recommended solution for each:** apply every fix, then report.
+   - **Go through them one by one:** you choose each solution.
+   - **Not now:** record every finding as open in `docs/scope.md`.
+3. **One by one**, in order of severity, show each finding on its own and wait for the choice before the next one:
+   - **The problem,** with a concrete attack: input or state, then the result.
+   - **A. Recommended solution:** what changes, and its trade-offs.
+   - **B. Alternative solution,** only if a real one exists.
+   - **Ignore:** with a plain warning of what can happen if it's left as is. For example: "Anyone can submit the form thousands of times a minute. That fills the database and inbox, and can take the site down."
+
+   If the user ignores a **critical** finding, repeat the warning once in one sentence, then respect the choice.
+4. **Apply the chosen fixes.** Re-run the task's §11 checks and tests, and confirm each fixed finding is closed.
+5. **Record each finding in a `## Security` section of `docs/scope.md`:** ID, finding, decision (fixed with A or B, or ignored), and the date. Ignored findings stay listed as **accepted risks**, and you repeat them in the final report.
+
+### 11.3 Every review checks oversights, bugs and bottlenecks
+
+Every review in this skill uses these three lenses on top of its own rules: §0.2 audits, §9.6 refactors, §11.1 second-model reviews and §11.2 security reviews.
+
+- **Oversights:** what the task or scope asked for but the code doesn't do. Look for:
+  - unhandled states: empty fields, no results, logged-out users, a missing plugin, failed remote calls;
+  - missing editability, translation, accessibility or tests;
+  - missing user steps, such as saving permalinks.
+- **Bugs:**
+  - wrong logic and off-by-one errors;
+  - edge cases: zero, one, many, very long text, special characters, other time zones;
+  - PHP warnings or notices, JS console errors, broken markup or block validation errors;
+  - behaviour that differs from the design.
+- **Bottlenecks:**
+  - repeated or unbounded queries, and queries inside loops (N+1);
+  - uncached remote calls on page load;
+  - autoloaded options that grow;
+  - large or render-blocking assets;
+  - work done on every request that could run once, on save or on a schedule.
+
+Report each finding with `file:line`, which lens found it, a concrete failure scenario, and a fix.
 
 ---
 
@@ -2734,7 +2953,8 @@ Don't build Customizer settings in a block theme.
 >    - **Patterns → Template parts:** header and footer text, logo, social links.
 > 3. **Build a page:** in **Pages → Add New**, pick the matching starter pattern (for example "Home hero"). Then click any text or button to edit it. The button's link is in the toolbar's link icon.
 > 4. **Change colours and fonts** in **Appearance → Editor → Styles**.
-> 5. **After a theme update:** templates you've edited in the Site Editor are saved in the database and override the theme's files. To get the updated version from the theme, open the template and choose **Reset** (this discards your edits to it).
+> 5. **Save permalinks** after activating the theme or adding post types: **Settings → Permalinks → Save Changes**.
+> 6. **After a theme update:** templates you've edited in the Site Editor are saved in the database and override the theme's files. To get the updated version from the theme, open the template and choose **Reset** (this discards your edits to it).
 
 ### 12.8 Block-mode checklist additions
 
@@ -2936,9 +3156,9 @@ Report every check you couldn't run as **Not verified**. Report contrast failure
 
 ---
 
-## 14. Tests (only when the user chose them in §0.3)
+## 14. Tests (only when the user chose them in §0.4)
 
-Build only the kinds of tests the user chose, in the environment they chose. Set them up in T1, with the header and footer (§0.2), and add each page's tests in that page's task.
+Build only the kinds of tests the user chose, in the environment they chose. Set them up in T1, with the header and footer (§0.3), and add each page's tests in that page's task.
 
 ### 14.1 Layout and packages
 
@@ -3216,3 +3436,729 @@ For CI, write one workflow with a job per chosen suite: PHP unit on the agreed P
 - Never delete, skip or weaken a failing test to make it pass. Fix the code, or tell the user why the test is wrong.
 - A page task is done only when its tests pass. Report failing output word for word.
 - Tests follow the same WPCS and docblock rules as the theme (§3.4).
+
+---
+
+## 15. APIs: routes, middleware and rate limits
+
+Use this section when the user said the site creates an API (§0.1), or when a task adds a route. An API for outside apps or services is a custom feature: ask whether it belongs in a plugin (§18). Plugins are recommended for these.
+
+### 15.1 Decide the shape first
+
+For each route, settle and record in the scope:
+- **who calls it:** the site's own JS, logged-in users, or outside apps;
+- **whether it only reads or also writes;**
+- **whether the data is public or private.**
+
+Use the WordPress REST API under `ACME_REST_NAMESPACE` (§7.4). Never add stand-alone PHP endpoint files, and use `admin-ajax.php` only for existing handlers.
+
+### 15.2 Middleware in WordPress
+
+WordPress has no middleware stack. These hooks do the same job:
+
+| Job | Where |
+|---|---|
+| Authentication | Cookie plus the `wp_rest` nonce for the site's own JS. **Application Passwords** (core, HTTPS only) for outside apps, tied to a user with only the capabilities it needs. Never invent your own token scheme. |
+| Authorization | `permission_callback` on every route (§7.4) |
+| Validation and sanitizing | The route's `args` schema: `type`, `enum`, `minimum`, `maximum`, `maxLength`, `pattern`, `validate_callback`, `sanitize_callback` |
+| Checks shared by every route: rate limits, blocking | The `rest_request_before_callbacks` filter. It runs after the route is matched and before `permission_callback`. Limit it to your own namespace. |
+| Response headers: rate-limit state, `Cache-Control` | The `rest_post_dispatch` filter |
+| CORS | Leave WordPress's default for the site's own JS. For outside browser apps, allow only listed origins. |
+
+**Also:**
+- **Responses:** return only the fields the caller needs. Never return raw post or user objects, emails, or internal IDs it doesn't need.
+- **Errors:** errors say what was wrong with the request, not how the server works: no SQL, paths or stack traces.
+- **Writes:** need a capability check, plus a nonce for cookie auth. A write that may be retried takes an idempotency key, so it doesn't happen twice.
+- **Webhooks you receive:** verify the sender's signature with `hash_equals()` and reject old timestamps before doing anything. Then answer quickly, and do slow work in a scheduled event.
+- **Public reads:** paginate them with a `per_page` maximum, and send `Cache-Control` where the data allows.
+
+### 15.3 Rate limiting
+
+Put the shared checks in `app/Classes/ApiMiddleware.php` and register it in `Classes\Init`. Keep the counters in `app/Classes/RateLimiter.php`.
+
+```php
+<?php
+namespace Acme\Classes;
+
+use Acme\Traits\Singleton;
+use WP_Error;
+use WP_HTTP_Response;
+use WP_REST_Request;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Shared checks for every route in the theme's REST namespace.
+ */
+class ApiMiddleware {
+	use Singleton;
+
+	/**
+	 * Requests allowed per client per window.
+	 */
+	private const LIMITS = array(
+		'read'  => 60,
+		'write' => 10,
+	);
+
+	/**
+	 * Window length in seconds.
+	 */
+	private const WINDOW_SECONDS = 60;
+
+	/**
+	 * Limit and remaining count for the current request, for the response headers.
+	 *
+	 * @var array|null
+	 */
+	private $rate_state = null;
+
+	/**
+	 * Registers hooks.
+	 */
+	protected function hooks() {
+		add_filter( 'rest_request_before_callbacks', array( $this, 'limit_request' ), 10, 3 );
+		add_filter( 'rest_post_dispatch', array( $this, 'add_rate_headers' ), 10, 3 );
+	}
+
+	/**
+	 * Rejects requests over the limit with a 429 error.
+	 *
+	 * @param WP_HTTP_Response|WP_Error|mixed $response Result so far.
+	 * @param array                           $handler  Matched route handler.
+	 * @param WP_REST_Request                 $request  Current request.
+	 * @return WP_HTTP_Response|WP_Error|mixed
+	 */
+	public function limit_request( $response, $handler, $request ) {
+		$namespace_prefix = '/' . ACME_REST_NAMESPACE . '/';
+		if ( is_wp_error( $response ) || 0 !== strpos( $request->get_route(), $namespace_prefix ) ) {
+			return $response;
+		}
+
+		$bucket        = in_array( $request->get_method(), array( 'GET', 'HEAD' ), true ) ? 'read' : 'write';
+		$limit         = (int) apply_filters( 'acme_rest_rate_limit', self::LIMITS[ $bucket ], $bucket, $request );
+		$request_count = RateLimiter::hit( $bucket, self::WINDOW_SECONDS );
+
+		$this->rate_state = array(
+			'limit'     => $limit,
+			'remaining' => max( 0, $limit - $request_count ),
+		);
+
+		if ( $request_count > $limit ) {
+			return new WP_Error(
+				'acme_rate_limited',
+				__( 'Too many requests. Please wait a minute and try again.', 'acme' ),
+				array( 'status' => 429 )
+			);
+		}
+
+		return $response;
+	}
+
+	/**
+	 * Adds rate-limit headers to responses from the theme's namespace.
+	 *
+	 * @param WP_HTTP_Response $response Response.
+	 * @param \WP_REST_Server  $server   Server.
+	 * @param WP_REST_Request  $request  Request.
+	 * @return WP_HTTP_Response
+	 */
+	public function add_rate_headers( $response, $server, $request ) {
+		if ( null === $this->rate_state || ! $response instanceof WP_HTTP_Response ) {
+			return $response;
+		}
+
+		$response->header( 'X-RateLimit-Limit', (string) $this->rate_state['limit'] );
+		$response->header( 'X-RateLimit-Remaining', (string) $this->rate_state['remaining'] );
+		if ( 429 === $response->get_status() ) {
+			$response->header( 'Retry-After', (string) self::WINDOW_SECONDS );
+		}
+
+		return $response;
+	}
+}
+```
+
+```php
+<?php
+namespace Acme\Classes;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Counts requests per client in fixed time windows.
+ */
+final class RateLimiter {
+
+	/**
+	 * Object cache group for the counters.
+	 */
+	private const CACHE_GROUP = 'acme_rate_limit';
+
+	/**
+	 * Records one request and returns the client's count in the current window.
+	 *
+	 * @param string $bucket         Counter name, such as "read" or "write".
+	 * @param int    $window_seconds Window length.
+	 * @return int
+	 */
+	public static function hit( $bucket, $window_seconds ) {
+		$window_start = (int) ( floor( time() / $window_seconds ) * $window_seconds );
+		$counter_key  = 'acme_rl_' . md5( $bucket . '|' . self::client_id() . '|' . $window_start );
+
+		if ( wp_using_ext_object_cache() ) {
+			wp_cache_add( $counter_key, 0, self::CACHE_GROUP, $window_seconds );
+			return (int) wp_cache_incr( $counter_key, 1, self::CACHE_GROUP );
+		}
+
+		$request_count = (int) get_transient( $counter_key ) + 1;
+		set_transient( $counter_key, $request_count, $window_seconds );
+		return $request_count;
+	}
+
+	/**
+	 * Identifies the client: the user ID when logged in, otherwise the connecting IP.
+	 *
+	 * @return string
+	 */
+	private static function client_id() {
+		$user_id = get_current_user_id();
+		if ( $user_id ) {
+			return 'user:' . $user_id;
+		}
+
+		$remote_address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$client_ip      = filter_var( $remote_address, FILTER_VALIDATE_IP ) ? $remote_address : 'unknown';
+
+		return 'ip:' . (string) apply_filters( 'acme_rate_limit_client_ip', $client_ip );
+	}
+}
+```
+
+- **Limits:** start at 60 reads and 10 writes per minute per client. Lower them for logins, forms and anything that sends email, and tune them with the `acme_rest_rate_limit` filter.
+- **Client IP:** only `REMOTE_ADDR` is trusted. Behind a proxy or CDN, read the forwarded header through `acme_rate_limit_client_ip` only when the request really comes from that proxy. Otherwise anyone can fake their IP.
+- **Without a persistent object cache,** counters are transients, so every API request writes to the database. That is the one write-on-GET this skill allows. Tell the user: for busy sites, add Redis or Memcached, or a server or CDN limit (nginx `limit_req`, Cloudflare rules).
+- **Tests (if on):** cover a 429 once the limit is passed, and the headers.
+
+---
+
+## 16. Payments
+
+Use this section when the site takes payments (§0.1). Ask first:
+- the provider (Stripe, PayPal, Paystack, Flutterwave, Square, other);
+- what is paid for: products, donations, bookings, memberships or event fees;
+- whether payments are one-off or recurring;
+- that the build starts in the provider's **test mode**.
+
+### 16.1 Plugin first
+
+If a maintained plugin exists for the provider and the use case, ask the user to install it, or ask permission to run `wp plugin install {slug} --activate`. Examples: WooCommerce with the provider's official gateway, the provider's own WordPress plugin, or a forms plugin's payment add-on.
+
+- **Never install a plugin without permission.**
+- **Check the plugin before recommending it:** it comes from wordpress.org or the provider, was updated recently, and supports the site's WordPress and PHP versions. Confirm its slug there rather than guessing.
+- **The theme only presents the checkout:** buttons, links and styling. Card details never pass through the theme.
+- **Keys go in the plugin's own settings.** Tell the user where. Don't create a second place to store them.
+
+### 16.2 Custom integration (only when no plugin fits)
+
+Ask whether to build it as a plugin or in the theme (§18). Recommend a plugin, because payments must keep working if the theme changes.
+
+- **Never handle card numbers.** Use the provider's hosted checkout page or its own card fields, so card data goes from the browser straight to the provider.
+- **Work out the amount, currency and item on the server,** from your own data. Never take them from the request.
+- **Create payment sessions server-side,** from a REST route with a nonce and rate limits (§15).
+- **Mark a payment as paid only from a verified webhook,** never from the browser's return redirect. Verify the signature (the provider's SDK, or HMAC with `hash_equals()`), reject old timestamps, and store processed event IDs so a repeated webhook does nothing.
+- **Store only what you need:** the reference, amount, status and provider ID. Never store card data.
+- **Remote calls:** use `wp_remote_post()` with a timeout and handle errors. Log failures without keys or personal data.
+
+### 16.3 Settings fields for keys
+
+A custom integration gets a **Settings → Payments** page, restricted to `manage_options`, with these fields:
+- mode (test or live);
+- publishable key (test and live);
+- secret key (test and live);
+- webhook signing secret.
+
+```php
+<?php
+namespace AcmePayments\Admin;
+
+use AcmePayments\Traits\Singleton;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Settings → Payments: mode and provider keys.
+ */
+class Settings {
+	use Singleton;
+
+	/**
+	 * Option name. Created with autoload off on plugin activation.
+	 */
+	public const OPTION = 'acme_payments';
+
+	/**
+	 * Field labels, keyed by field name.
+	 */
+	private const FIELDS = array(
+		'publishable_key_test' => 'Publishable key (test)',
+		'secret_key_test'      => 'Secret key (test)',
+		'publishable_key_live' => 'Publishable key (live)',
+		'secret_key_live'      => 'Secret key (live)',
+		'webhook_secret'       => 'Webhook signing secret',
+	);
+
+	/**
+	 * Fields never shown back after saving.
+	 */
+	private const SECRET_FIELDS = array( 'secret_key_test', 'secret_key_live', 'webhook_secret' );
+
+	/**
+	 * Registers hooks.
+	 */
+	protected function hooks() {
+		add_action( 'admin_menu', array( $this, 'add_page' ) );
+		add_action( 'admin_init', array( $this, 'register_setting' ) );
+	}
+
+	/**
+	 * Adds the settings page.
+	 */
+	public function add_page() {
+		add_options_page( __( 'Payments', 'acme' ), __( 'Payments', 'acme' ), 'manage_options', 'acme-payments', array( $this, 'render_page' ) );
+	}
+
+	/**
+	 * Registers the option with its sanitizer.
+	 */
+	public function register_setting() {
+		register_setting(
+			'acme_payments',
+			self::OPTION,
+			array(
+				'type'              => 'array',
+				'sanitize_callback' => array( $this, 'sanitize' ),
+				'show_in_rest'      => false,
+			)
+		);
+	}
+
+	/**
+	 * Cleans submitted values. An empty secret field keeps the saved secret.
+	 *
+	 * @param mixed $input Submitted values.
+	 * @return array
+	 */
+	public function sanitize( $input ) {
+		$input          = is_array( $input ) ? $input : array();
+		$saved_settings = get_option( self::OPTION, array() );
+		$clean_settings = array(
+			'mode' => ( isset( $input['mode'] ) && 'live' === $input['mode'] ) ? 'live' : 'test',
+		);
+
+		foreach ( array_keys( self::FIELDS ) as $field_name ) {
+			$submitted_value = isset( $input[ $field_name ] ) ? self::clean_key( $input[ $field_name ] ) : '';
+			$keeps_saved     = '' === $submitted_value && in_array( $field_name, self::SECRET_FIELDS, true );
+
+			$clean_settings[ $field_name ] = $keeps_saved ? (string) ( $saved_settings[ $field_name ] ?? '' ) : $submitted_value;
+		}
+
+		return $clean_settings;
+	}
+
+	/**
+	 * Returns a setting. A constant in wp-config.php wins over the saved value.
+	 *
+	 * @param string $field_name Field name, for example "secret_key_live".
+	 * @return string
+	 */
+	public static function get( $field_name ) {
+		$constant_name = 'ACME_PAYMENTS_' . strtoupper( $field_name );
+		if ( defined( $constant_name ) ) {
+			return (string) constant( $constant_name );
+		}
+
+		$saved_settings = get_option( self::OPTION, array() );
+		return isset( $saved_settings[ $field_name ] ) ? (string) $saved_settings[ $field_name ] : '';
+	}
+
+	/**
+	 * Renders the settings page.
+	 */
+	public function render_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		$current_mode = self::get( 'mode' );
+		?>
+		<div class="wrap">
+			<h1><?php esc_html_e( 'Payments', 'acme' ); ?></h1>
+			<form method="post" action="options.php">
+				<?php settings_fields( 'acme_payments' ); ?>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="acme-payments-mode"><?php esc_html_e( 'Mode', 'acme' ); ?></label></th>
+						<td>
+							<select id="acme-payments-mode" name="<?php echo esc_attr( self::OPTION ); ?>[mode]">
+								<option value="test" <?php selected( 'live' !== $current_mode ); ?>><?php esc_html_e( 'Test', 'acme' ); ?></option>
+								<option value="live" <?php selected( 'live' === $current_mode ); ?>><?php esc_html_e( 'Live', 'acme' ); ?></option>
+							</select>
+						</td>
+					</tr>
+					<?php foreach ( self::FIELDS as $field_name => $field_label ) : ?>
+						<?php $this->render_field( $field_name, $field_label ); ?>
+					<?php endforeach; ?>
+				</table>
+				<?php submit_button(); ?>
+			</form>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Renders one key field. Secrets show only their last four characters.
+	 *
+	 * @param string $field_name  Field name.
+	 * @param string $field_label Field label.
+	 */
+	private function render_field( $field_name, $field_label ) {
+		$field_id      = 'acme-payments-' . str_replace( '_', '-', $field_name );
+		$is_secret     = in_array( $field_name, self::SECRET_FIELDS, true );
+		$constant_name = 'ACME_PAYMENTS_' . strtoupper( $field_name );
+		$saved_value   = self::get( $field_name );
+		$saved_note_id = ( $is_secret && '' !== $saved_value ) ? $field_id . '-saved' : '';
+		?>
+		<tr>
+			<th scope="row"><label for="<?php echo esc_attr( $field_id ); ?>"><?php echo esc_html( $field_label ); ?></label></th>
+			<td>
+				<?php if ( defined( $constant_name ) ) : ?>
+					<p id="<?php echo esc_attr( $field_id ); ?>"><?php esc_html_e( 'Set in wp-config.php.', 'acme' ); ?></p>
+				<?php else : ?>
+					<input
+						type="<?php echo esc_attr( $is_secret ? 'password' : 'text' ); ?>"
+						id="<?php echo esc_attr( $field_id ); ?>"
+						name="<?php echo esc_attr( self::OPTION . '[' . $field_name . ']' ); ?>"
+						value="<?php echo esc_attr( $is_secret ? '' : $saved_value ); ?>"
+						class="regular-text"
+						autocomplete="off"
+						spellcheck="false"
+						<?php if ( $saved_note_id ) : ?>
+							aria-describedby="<?php echo esc_attr( $saved_note_id ); ?>"
+						<?php endif; ?>
+					>
+					<?php if ( $saved_note_id ) : ?>
+						<p class="description" id="<?php echo esc_attr( $saved_note_id ); ?>">
+							<?php
+							/* translators: %s: last four characters of the saved key. */
+							echo esc_html( sprintf( __( 'Saved, ending in %s. Leave empty to keep it.', 'acme' ), substr( $saved_value, -4 ) ) );
+							?>
+						</p>
+					<?php endif; ?>
+				<?php endif; ?>
+			</td>
+		</tr>
+		<?php
+	}
+
+	/**
+	 * Keeps only characters that provider keys use.
+	 *
+	 * @param mixed $raw_value Submitted value.
+	 * @return string
+	 */
+	private static function clean_key( $raw_value ) {
+		return (string) preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $raw_value );
+	}
+}
+```
+
+### 16.4 Where secrets live
+
+- **Production:** recommend **constants in `wp-config.php`**, for example `define( 'ACME_PAYMENTS_SECRET_KEY_LIVE', '…' );`. A database backup or export then never contains the key, and `Settings::get()` reads the constant first. Ask before editing `wp-config.php` (§3.6).
+- **Settings field:** when the user prefers one, create the option with autoload off on activation: `add_option( Settings::OPTION, array(), '', false )`. The secret is never shown again after saving.
+- **Never:** in theme or plugin files, in Git, in JS or localized script data, in REST responses, or in logs.
+- **Tell the user:**
+  - where to enter the keys;
+  - to use test keys first;
+  - how to switch to live mode;
+  - where to point the provider's webhook (the route's URL).
+
+---
+
+## 17. WooCommerce
+
+Use this section when the user confirms a WooCommerce shop (§0.1).
+- **WooCommerce missing:** if the user wants a shop but the plugin isn't installed, ask them to install it, or ask permission to run `wp plugin install woocommerce --activate`.
+- **WooCommerce optional:** the theme must still work with WooCommerce deactivated. Nothing may cause a fatal error.
+
+### 17.1 The integration class: `app/Classes/WooCommerce.php`
+
+This brings the functions from the Underscores (`_s`) starter theme's `inc/woocommerce.php` into the class pattern. Register it in `Classes\Init`.
+
+```php
+<?php
+namespace Acme\Classes;
+
+use Acme\Traits\Singleton;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * WooCommerce support: theme features, wrappers, assets and the header cart.
+ */
+class WooCommerce {
+	use Singleton;
+
+	/**
+	 * Registers hooks when WooCommerce is active.
+	 */
+	protected function hooks() {
+		if ( ! class_exists( 'WooCommerce' ) ) {
+			return;
+		}
+
+		add_action( 'after_setup_theme', array( $this, 'add_theme_support' ) );
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets' ) );
+		add_filter( 'body_class', array( $this, 'add_body_class' ) );
+		add_filter( 'woocommerce_output_related_products_args', array( $this, 'related_products_args' ) );
+		add_filter( 'woocommerce_add_to_cart_fragments', array( $this, 'cart_link_fragment' ) );
+
+		remove_action( 'woocommerce_before_main_content', 'woocommerce_output_content_wrapper', 10 );
+		remove_action( 'woocommerce_after_main_content', 'woocommerce_output_content_wrapper_end', 10 );
+		add_action( 'woocommerce_before_main_content', array( $this, 'wrapper_before' ) );
+		add_action( 'woocommerce_after_main_content', array( $this, 'wrapper_after' ) );
+	}
+
+	/**
+	 * Declares WooCommerce support and the product gallery features.
+	 */
+	public function add_theme_support() {
+		add_theme_support(
+			'woocommerce',
+			array(
+				'thumbnail_image_width' => 400,
+				'single_image_width'    => 800,
+				'product_grid'          => array(
+					'default_rows'    => 3,
+					'min_rows'        => 1,
+					'default_columns' => 3,
+					'min_columns'     => 1,
+					'max_columns'     => 4,
+				),
+			)
+		);
+		add_theme_support( 'wc-product-gallery-zoom' );
+		add_theme_support( 'wc-product-gallery-lightbox' );
+		add_theme_support( 'wc-product-gallery-slider' );
+	}
+
+	/**
+	 * Loads the shop stylesheet on WooCommerce pages only.
+	 */
+	public function enqueue_assets() {
+		if ( ! ( is_woocommerce() || is_cart() || is_checkout() || is_account_page() ) ) {
+			return;
+		}
+		$stylesheet_path = 'assets/dist/woocommerce.css';
+		wp_enqueue_style( 'acme-woocommerce', acme_asset_url( $stylesheet_path ), array(), acme_asset_version( $stylesheet_path ) );
+	}
+
+	/**
+	 * Adds a body class so CSS can target shop layouts.
+	 *
+	 * @param string[] $classes Body classes.
+	 * @return string[]
+	 */
+	public function add_body_class( $classes ) {
+		$classes[] = 'woocommerce-active';
+		return $classes;
+	}
+
+	/**
+	 * Shows three related products in three columns.
+	 *
+	 * @param array $related_args Related products arguments.
+	 * @return array
+	 */
+	public function related_products_args( $related_args ) {
+		return array_merge(
+			$related_args,
+			array(
+				'posts_per_page' => 3,
+				'columns'        => 3,
+			)
+		);
+	}
+
+	/**
+	 * Opens the theme's main landmark around shop content.
+	 */
+	public function wrapper_before() {
+		echo '<main id="primary" class="site-main">';
+	}
+
+	/**
+	 * Closes the main landmark.
+	 */
+	public function wrapper_after() {
+		echo '</main>';
+	}
+
+	/**
+	 * Prints the header cart link with its item count and total.
+	 */
+	public static function cart_link() {
+		$cart       = WC()->cart;
+		$item_count = $cart ? $cart->get_cart_contents_count() : 0;
+		printf(
+			'<a class="cart-contents" href="%1$s">%2$s <span class="count">%3$s</span></a>',
+			esc_url( wc_get_cart_url() ),
+			$cart ? wp_kses_data( $cart->get_cart_subtotal() ) : '',
+			esc_html(
+				sprintf(
+					/* translators: %d: number of items in the cart. */
+					_n( '%d item', '%d items', $item_count, 'acme' ),
+					$item_count
+				)
+			)
+		);
+	}
+
+	/**
+	 * Refreshes the header cart link after an AJAX add to cart.
+	 *
+	 * @param array $fragments Fragments keyed by CSS selector.
+	 * @return array
+	 */
+	public function cart_link_fragment( $fragments ) {
+		ob_start();
+		self::cart_link();
+		$fragments['a.cart-contents'] = ob_get_clean();
+		return $fragments;
+	}
+}
+```
+
+- **Header cart:** render it in `header.php` through `Acme\Classes\WooCommerce::cart_link()`, guarded by `class_exists( 'WooCommerce' )`. Add the mini cart (`the_widget( 'WC_Widget_Cart', array( 'title' => '' ) )`) only if the design has one.
+- **Cart fragments script:** the `wc-cart-fragments` script sends an AJAX request on page loads. Enqueue it only if the header shows a live cart count.
+- **WooCommerce's own CSS:** Underscores removes it (`add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' )`). Do that only when the theme styles the whole shop: product grids, single product, cart, checkout, account, notices and star ratings. Otherwise, keep WooCommerce's styles and override them.
+- **Sidebar:** if the shop has no sidebar, `remove_action( 'woocommerce_sidebar', 'woocommerce_get_sidebar', 10 );`.
+- **Images:** register the sizes in the support call above, then tell the user to regenerate thumbnails if products already exist.
+
+### 17.2 Template overrides: the `woocommerce/` folder
+
+Create a `woocommerce/` folder in the theme root. It mirrors `wp-content/plugins/woocommerce/templates/`. For example, `woocommerce/single-product/title.php` overrides `templates/single-product/title.php`.
+
+```
+acme/
+└── woocommerce/
+    ├── archive-product.php          # Only the files you change
+    ├── content-product.php
+    ├── single-product/
+    ├── loop/
+    ├── cart/
+    ├── checkout/
+    ├── myaccount/
+    └── emails/
+```
+
+- **Prefer hooks to overrides.** Hooks such as `woocommerce_before_shop_loop_item_title` and `woocommerce_single_product_summary` survive WooCommerce updates. Every override needs maintenance after updates.
+- **Copy only the templates you change,** from the installed plugin's version, and create only the subfolders you use. If no template is overridden yet, keep the empty folder with a `.gitkeep`.
+- **Keep each copy's header** with its `@version` line, and keep WooCommerce's `do_action()` calls, escaping and nonces in the copy.
+- List every override in `docs/scope.md`.
+- **Block themes:** classic template overrides don't apply to pages built from WooCommerce's block templates. Add block templates to `templates/` instead, for example `single-product.html`, `archive-product.html`, `taxonomy-product_cat.html`, `product-search-results.html`, `page-cart.html` and `page-checkout.html`. Check the current list in **Appearance → Editor → Templates**.
+
+### 17.3 When WooCommerce updates
+
+Overrides go out of date when WooCommerce changes the original template.
+- **Check:** compare each override's `@version` with the plugin's, for example `grep -m1 "@version" woocommerce/cart/cart.php ../../plugins/woocommerce/templates/cart/cart.php`. WooCommerce also lists outdated overrides under **WooCommerce → Status → System status → Templates**.
+- **If any are outdated:** tell the user which ones, and what changed in WooCommerce's version. Then ask:
+  - "Should I update these overrides, merging WooCommerce's changes into your customised copies?"
+  - "Or will you update them manually?"
+
+  Never replace a customised override without asking.
+- **If WooCommerce itself needs updating:** ask permission to run `wp plugin update woocommerce`, or let the user update it in **Plugins**. Remind them to back up first, and to recheck the overrides afterwards.
+
+### 17.4 Tell the user (WooCommerce)
+
+> 1. Run the setup in **WooCommerce → Home**. Then check **WooCommerce → Settings → Advanced → Page setup**: the Cart, Checkout and My account pages must be assigned.
+> 2. **Save permalinks:** go to **Settings → Permalinks** and click **Save Changes** (you don't need to change anything). Set the product base there if you want one.
+> 3. Set up payments in **WooCommerce → Settings → Payments**, with the gateway plugin's test keys first (§16).
+> 4. If products already existed before this theme, regenerate thumbnails so the new image sizes apply.
+
+---
+
+## 18. Custom features: plugin or theme?
+
+A custom feature is anything beyond presenting this site's content and design. Examples: payments, bookings, memberships, an API for outside apps, integrations with other services, imports, scheduled jobs, custom admin tools, and shortcodes or blocks used inside content.
+
+**Ask for each custom feature, when you write the scope:**
+
+> Should **{feature}** be built as a **plugin** or inside the **theme**?
+>
+> - **Plugin** (recommended for this feature): it keeps working if the theme is ever changed, and its data and settings stay.
+> - **Theme:** simpler, but it stops working when another theme is activated.
+
+- **Recommend a plugin** when the feature holds data, takes money, talks to other systems, or is used inside content.
+- **Recommend the theme** when the feature only affects how this site looks, for example a page-specific slider or filter UI.
+- **Post types used only by the theme's own pages** stay in the theme unless the user prefers a plugin. Mention the choice once in the plan.
+- Record each answer under **Decisions** in `docs/scope.md`.
+
+**Plugin layout,** using the same class pattern:
+
+```
+wp-content/plugins/acme-{feature}/
+├── acme-{feature}.php          # Plugin header and bootstrap only
+├── uninstall.php               # Deletes the plugin's data only if the user chose that
+├── composer.json               # "Acme{Feature}\\": "app/"
+├── app/
+│   ├── Traits/Singleton.php
+│   ├── Core/                   # Activation, settings, assets
+│   ├── Admin/                  # Settings pages (§16.3)
+│   ├── Api/                    # REST routes and middleware (§15)
+│   └── Init.php
+├── assets/  languages/
+├── tests/                      # Only if tests are on
+├── .gitignore                  # §3.6
+└── readme.txt
+```
+
+```php
+<?php
+/**
+ * Plugin Name:       Acme Payments
+ * Description:       Payments for the Acme site.
+ * Version:           1.0.0
+ * Requires at least: 6.7
+ * Requires PHP:      7.4
+ * Author:            …
+ * License:           GPL-2.0-or-later
+ * Text Domain:       acme-payments
+ *
+ * @package AcmePayments
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'ACME_PAYMENTS_DIR', __DIR__ );
+
+$acme_payments_autoloader = ACME_PAYMENTS_DIR . '/vendor/autoload.php';
+if ( is_readable( $acme_payments_autoloader ) ) {
+	require $acme_payments_autoloader;
+}
+
+register_activation_hook( __FILE__, array( AcmePayments\Core\Activation::class, 'activate' ) );
+register_deactivation_hook( __FILE__, array( AcmePayments\Core\Activation::class, 'deactivate' ) );
+
+AcmePayments\Init::init();
+```
+
+- **Naming:** use its own root namespace, `Acme{Feature}\` (for example `AcmePayments\`), so it never overlaps the theme's `Acme\`. Use and a prefix and text domain of `acme_{feature}` and `acme-{feature}`.
+- **Autoloading:** when `vendor/` may be missing, add an `else` branch that registers the §4 fallback autoloader, with the prefix `AcmePayments\` mapped to `app/`.
+- **Activation:** creates options with autoload off and flushes rewrite rules once. Deactivation flushes them again.
+- **Uninstall:** ask the user whether uninstalling deletes the plugin's data. Delete nothing unless they say yes.
+- **Theme and plugin stay independent:**
+  - the theme checks `class_exists()` or `function_exists()`, or uses the plugin's hooks, so it never fatals when the plugin is inactive;
+  - the plugin never depends on the theme.
+- **Every other rule still applies:** §5 class pattern, §7 security, §8 performance, §11 checklist with the §11.2 security review, §13 accessibility, and §14 tests.
+- **Repository:** if the theme's repository holds only the theme, the plugin needs its own repository. Tell the user.
