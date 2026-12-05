@@ -9,10 +9,25 @@ It follows the open Agent Skills format, so it works with any agent that support
 When an agent works on a WordPress theme, the skill gives it:
 
 - **A first question: classic or block theme?** For a new theme, the agent asks you which type you want and explains the difference in plain terms. For an existing theme, it detects the type from the files.
+- **A plan before any code, built one page at a time.** The agent breaks the work into tasks in `docs/scope.md` in the theme and waits for your approval before writing any code:
+  - it starts with the header and footer (with the theme's foundation);
+  - then it builds one page per task, together with everything that page needs (post types, single and archive templates, endpoints, scripts, fields);
+  - after each page it runs the checks, updates the scope and asks before moving on.
+
+  Because the plan lives in a file, a new session picks up where the last one stopped.
+- **Optional tests, set up the way you want.** The agent asks whether you want automated tests. If you say yes, it asks in more depth:
+  - which kinds: PHP unit, WordPress integration, browser, accessibility, visual;
+  - where they run: wp-env, your local WordPress or CI;
+  - when to write them, whether to run them on GitHub, what to cover, which PHP versions and what test content.
+
+  It then sets the tests up in the first task and writes tests with every page.
 - **HTML-to-WordPress conversion with everything editable.** Put the design's static HTML in the theme's `frontend/` folder, and the agent converts it page by page:
   - **Classic:** every heading, paragraph, image and repeatable card becomes an ACF field. Every button gets a **label input and a link input** (ACF Link field). Field groups are saved as `acf-json`.
   - **Block:** sections become patterns of core blocks that editors edit in place. Custom blocks (ACF blocks or native) handle live data, and design colours and fonts go into `theme.json`.
   - **Either way,** the agent gives you a field inventory and the admin steps to fill everything in.
+- **Figma and Canva designs.** If a Figma or Canva MCP server is connected, the agent converts the design the same way:
+  - **Figma:** variables become `theme.json` or CSS tokens, components become partials or patterns, and generated React code is rewritten as WordPress templates. Images are downloaded, because design-tool links expire.
+  - **Canva:** Canva gives no layout structure, so the agent rebuilds each page from exports and tells you the result is approximate.
 - **An exact folder layout.** `app/Core`, `app/Pages`, `app/PostTypes`, `app/Classes` (each with an `Init.php` registry), `app/Traits`, `app/Helpers`, `template-parts/`, `_partials/`, `inc/`, `acf-json/`, and `assets/{dist,scripts,images,fonts,vendor}`.
 - **A theme screenshot.** If the theme has no `screenshot.png`, the agent captures the homepage at WordPress's recommended 1200 × 900 px with headless Chrome and checks the size. If it can't capture one, it tells you instead of shipping a placeholder.
 - **One class pattern.** A shared `Singleton` trait, PSR-4 autoloading through Composer with a fallback when `vendor/` is missing, constructors that only register hooks, and data getters that return raw data for templates to escape.
@@ -253,8 +268,10 @@ Use the wordpress-oop-theme skill to add an "Events" page template with filters 
 
 Example requests:
 
-- "Create a new theme from the HTML in `frontend/`." (The agent first asks whether it should be classic or block.)
+- "Create a new theme from the HTML in `frontend/`." (The agent first asks whether it should be classic or block, then writes `docs/scope.md` and asks about tests.)
+- "Continue the scope." (In a new session, the agent reads `docs/scope.md` and builds the next unfinished page.)
 - "Convert `frontend/events.html` into the Events page, with every field editable."
+- "Build the theme from this Figma file: `<link>`. The Home and Events frames are the pages."
 - "Scaffold a new classic theme called `acme` using the WordPress OOP theme skill."
 - "Add a `job` custom post type with an archive and a single template."
 - "Add a public REST endpoint that returns paginated events for the filter UI."
