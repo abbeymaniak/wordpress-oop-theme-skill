@@ -1,15 +1,15 @@
 ---
 name: wordpress-oop-theme
-description: Build or extend classic (PHP-template) WordPress themes that use a namespaced, class-per-responsibility architecture (app/Core, app/Pages, app/PostTypes, app/Classes with Init registries, template-parts, _partials, acf-json, assets) with hardened security and performance. Use when creating a new classic theme, adding a page template, custom post type, REST or AJAX endpoint, Customizer setting, or front-end asset to a theme with this structure, or when reviewing or refactoring one. Not for block (FSE) themes or plugins.
+description: Build or extend WordPress themes, either classic (PHP templates, ACF fields, Customizer) or block-based (Gutenberg / Full Site Editing with theme.json, HTML templates, patterns and custom blocks), on a namespaced, class-per-responsibility PHP architecture (app/Core, app/Pages, app/PostTypes, app/Blocks, app/Classes with Init registries) with hardened security and performance. Converts static HTML in the theme's frontend/ folder into templates where every text, button, link and image is editable. Use when creating a theme (asks classic or block first), adding a page, post type, block, endpoint, setting, menu or asset, or reviewing or refactoring a theme. Not for plugins.
 license: MIT
-compatibility: Classic PHP WordPress themes. Targets WordPress 6.7+ and PHP 7.4+. Advanced Custom Fields optional.
+compatibility: Classic and block WordPress themes. Targets WordPress 6.7+ and PHP 7.4+. Advanced Custom Fields (PRO for repeaters and ACF blocks) optional.
 metadata:
   version: "1.0.0"
 ---
 
 # WordPress OOP Theme
 
-These are operating instructions for building and extending classic WordPress themes with a namespaced, class-per-responsibility architecture. The structure comes from a production theme. Its security and performance weaknesses have been replaced with the corrected approach in this file. Never reproduce a pattern listed in §10.
+These are operating instructions for building and extending WordPress themes, classic or block-based, with a namespaced, class-per-responsibility architecture. The structure comes from a production theme. Its security and performance weaknesses have been replaced with the corrected approach in this file. Never reproduce a pattern listed in §10.
 
 Rules marked **MUST** are not optional. When you touch existing code that breaks a MUST rule, fix that code. Do not rewrite files you were not asked to touch. List any violations you saw in them in your final report.
 
@@ -19,11 +19,41 @@ Rules marked **MUST** are not optional. When you touch existing code that breaks
 
 Apply this skill when you:
 
-- create a new classic theme;
-- add a page template, custom post type, taxonomy behaviour, endpoint, Customizer setting, menu, image size, or script/style to a theme with an `app/` folder of PSR-4 classes and `Init.php` registries;
+- create a new theme, classic or block;
+- turn the static HTML in a theme's `frontend/` folder into WordPress templates;
+- add a page, custom post type, block, taxonomy behaviour, endpoint, setting, menu, image size, or script/style to a theme with an `app/` folder of PSR-4 classes and `Init.php` registries;
 - review or refactor such a theme.
 
-Do not apply the structure to block themes (where `templates/*.html` is primary), to plugins, or to child themes of third-party themes. For those, apply only §7 (security) and §8 (performance).
+Do not apply the structure to plugins or to child themes of third-party themes. For those, apply only §7 (security) and §8 (performance).
+
+### 0.1 First decision: classic or block theme?
+
+Settle this before anything else. Everything after it depends on the answer.
+
+**Existing theme: detect it, don't ask.**
+- It is a **block theme** if `templates/index.html` exists. This is what `wp_is_block_theme()` checks.
+- It is a **classic theme** if it has `index.php` and no `templates/index.html`.
+- State what you detected in your first message.
+
+**New theme, or the repository doesn't settle it: ask the user once, and wait for the answer.** Use your question tool if you have one. Never pick a default. Ask:
+
+> Should this be a **classic theme** or a **block theme (Gutenberg / Full Site Editing)**?
+>
+> - **Classic:** PHP templates. Editors fill in fields on each page (ACF): text, button label and link, images, repeatable cards. Site-wide details are set in **Appearance → Customize**, and menus in **Appearance → Menus**. Best when the layout is fixed and editors only change content.
+> - **Block (Gutenberg):** `theme.json` plus HTML templates, patterns and blocks. Editors change everything visually in **Appearance → Editor**: they edit text and buttons in place, swap images, and add, remove or reorder sections. Menus use the Navigation block. Best when editors should control layout as well as content.
+
+**Then follow the mode map:**
+
+| Section | Classic | Block |
+|---|---|---|
+| §1–§2 placeholders, non-negotiables | ✔ | ✔ |
+| §3 folder structure | §3 | §12.1 (replaces §3's template folders) |
+| §3.4 coding standards, §4 bootstrap, §5.1–§5.7 class pattern | ✔ | ✔ |
+| §5.8 Customizer | ✔ | ✘ Use theme.json, Styles and template parts (§12.6) |
+| §5.9 menu locations | ✔ | ✘ Use the Navigation block (§12.6) |
+| §6 PHP templates and `frontend/` → ACF | ✔ | ✘ Use §12.3–§12.5 |
+| §7 security, §8 performance, §10 weak patterns, §11 checklist | ✔ | ✔, plus the §12.8 additions |
+| §13 accessibility | ✔ | ✔ (§13.8 for block specifics) |
 
 **Before writing any code, establish these facts.** Read them from the repository and ask only if they are missing:
 
@@ -60,6 +90,8 @@ When you extend an existing theme, keep its existing option keys, theme-mod keys
 8. **Images go through `wp_get_attachment_image()`** or `the_post_thumbnail()` with a registered size (§8.5).
 9. **Nothing fatals when ACF or Composer's `vendor/` is missing** (§4, §5.4).
 10. **Prefix every global symbol** (functions, constants, handles, options, hooks, cache keys, REST namespace) with the theme prefix.
+11. **Everything a visitor sees is editable.** Every text, button (label **and** link), image and repeated item comes from a field, block, menu, Customizer setting or post data. Hard-coded content in a template is a defect (§6.4, §12.3).
+12. **Accessible to WCAG 2.2 AA.** Use native elements first, with a visible focus indicator, full keyboard support, labelled controls, alt text written for each image's purpose, and reduced-motion support (§13).
 
 ---
 
@@ -89,9 +121,10 @@ acme/
 │       └── content-{post-type}.php
 ├── app/                         # PSR-4 root → namespace Acme\
 │   ├── Core/
-│   │   ├── Core.php             # Theme setup: supports, menus, sidebars, image sizes, ACF JSON paths
+│   │   ├── Core.php             # Theme setup: supports, sidebars, image sizes, ACF JSON paths
 │   │   ├── Assets.php           # Site-wide styles/scripts, fonts, preloads
 │   │   ├── AdminCustomizer.php  # Customizer panels, sections, settings, controls
+│   │   ├── Menus.php            # Menu locations, parent-item highlighting, optional menu seeding
 │   │   └── MenuWalker.php       # Custom Walker_Nav_Menu (if needed)
 │   ├── Pages/
 │   │   ├── Init.php             # Registry: boots every page class
@@ -111,6 +144,7 @@ acme/
 │   ├── template-tags.php        # Prefixed template-tag functions (acme_posted_on(), …)
 │   └── template-functions.php   # Small procedural filters (body_class, pingback). No bootstrapping.
 ├── acf-json/                    # ACF Local JSON. Only if ACF is used.
+├── frontend/                    # Static HTML/CSS/JS from the design. Reference input only (§6.4).
 ├── assets/
 │   ├── dist/output.css          # Compiled CSS (committed build output)
 │   ├── scripts/main.js          # Site-wide behaviour
@@ -131,7 +165,7 @@ Do not create `inc/customizer.php`, a top-level `js/` folder, or a `components/`
 
 | You are adding… | Put it in | Not in |
 |---|---|---|
-| Theme supports, menus, sidebars, image sizes | `Core\Core::setup()` | `functions.php` |
+| Theme supports, sidebars, image sizes | `Core\Core::setup()` | `functions.php` |
 | A stylesheet or script every page needs | `Core\Assets` | a page class |
 | A script or style for one page | that page's class in `app/Pages/` | `Core\Assets` |
 | Data a page template renders | public getter on its `Pages\{Page}` class | the template file, `header.php` |
@@ -139,6 +173,7 @@ Do not create `inc/customizer.php`, a top-level `js/` folder, or a `components/`
 | Queries for one post type that several pages reuse | `PostTypes\{Type}` | duplicated per page |
 | A REST route or AJAX handler | the class that owns the data | `functions.php` |
 | A Customizer setting | `Core\AdminCustomizer` | templates |
+| A menu location, menu highlighting, menu seeding | `Core\Menus` (§5.9) | `functions.php`, templates |
 | Feature spanning many pages (search, view counter) | `Classes\{Feature}` | `helpers.php` |
 | A small formatting helper used in templates | `app/Helpers/helpers.php` (prefixed) | a class |
 | Markup shared by more than one template | `_partials/_{name}.php` | copy-paste |
@@ -173,6 +208,93 @@ Text Domain: acme
 
 Keep `Requires PHP` and `Requires at least` accurate for the code you write. The code in this file needs PHP 7.4 and WordPress 6.7, because script-module data needs 6.7. Bump `Version` on every release.
 
+### 3.4 Coding standards: `phpcs.xml.dist`
+
+Follow the WordPress Coding Standards (WPCS 3.x). Examples in this file already do: tabs, spaces inside parentheses, long `array()` syntax, Yoda conditions, and no reserved PHP keywords as parameter names (`$fallback`, not `$default`; `$class_name`, not `$class`).
+
+WPCS 3 installs through Composer only. It needs PHP 7.2+ on the machine running it, which is separate from the theme's runtime requirement.
+
+```bash
+composer config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+composer require --dev wp-coding-standards/wpcs:"^3.0" phpcompatibility/phpcompatibility-wp:"*"
+```
+
+Remove `wptrt/wpthemereview` and old `dealerdirect/phpcodesniffer-composer-installer` `^0.7` constraints if a theme still has them. WPThemeReview doesn't support WPCS 3.
+
+```xml
+<?xml version="1.0"?>
+<ruleset name="Acme theme">
+	<description>WordPress Coding Standards for the Acme theme.</description>
+
+	<file>.</file>
+	<exclude-pattern>/vendor/*</exclude-pattern>
+	<exclude-pattern>/node_modules/*</exclude-pattern>
+	<exclude-pattern>/assets/*</exclude-pattern>
+	<exclude-pattern>/frontend/*</exclude-pattern>
+
+	<arg value="ps"/>
+	<arg name="extensions" value="php"/>
+	<arg name="parallel" value="8"/>
+
+	<!-- Keep in step with style.css "Requires at least" and "Requires PHP". -->
+	<config name="minimum_wp_version" value="6.7"/>
+	<config name="testVersion" value="7.4-"/>
+
+	<rule ref="WordPress"/>
+	<rule ref="PHPCompatibilityWP">
+		<include-pattern>*\.php$</include-pattern>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="acme"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="acme"/>
+			</property>
+		</properties>
+	</rule>
+
+	<!-- PSR-4 class files: StudlyCaps names; the class docblock replaces the file docblock. -->
+	<rule ref="Squiz.Commenting.FileComment.Missing">
+		<exclude-pattern>/app/*</exclude-pattern>
+	</rule>
+	<rule ref="WordPress.Files.FileName">
+		<exclude-pattern>/app/*</exclude-pattern>
+		<properties>
+			<property name="is_theme" value="true"/>
+		</properties>
+	</rule>
+</ruleset>
+```
+
+Add these scripts to `composer.json`: `"lint:wpcs": "phpcs"` and `"format": "phpcbf"`. Run them as `composer lint:wpcs` and `composer format`.
+
+**Comments and docblocks (MUST):**
+- **Docblocks where WPCS needs them, kept short:**
+  - **Files:** templates, partials, patterns, `functions.php` and `inc/` files get a one-line summary and `@package`. Class files in `app/` use the class docblock instead.
+  - **Code:** every class, trait, property, function and method gets one.
+  - **Format:** one summary line, then `@param type $name Description.` per parameter, `@return type` when a value is returned, and `@throws` when something is thrown. No essays and no repeated type information beyond the tags.
+- Put a docblock above every `apply_filters()` and `do_action()` the theme fires, naming its parameters.
+- Use inline comments **only** for what the code can't say: why a security or performance decision was made, a non-obvious value, a workaround, or a `phpcs:ignore` reason.
+- Don't write:
+  - comments that restate the code (`// Loop through events`);
+  - section banners (`/* --- Assets --- */`);
+  - commented-out code;
+  - file-path labels;
+  - explanations of this skill's rules inside code.
+- Choose names that make comments unnecessary.
+
+**MUST:**
+- When you add a `phpcs:ignore`, name the exact sniff and give a reason after `--`, as the examples here do. Never write a bare `phpcs:ignore` or `phpcs:disable` without a matching `phpcs:enable`.
+- Leave the WPCS security sniffs on (`WordPress.Security.EscapeOutput`, `NonceVerification`, `ValidatedSanitizedInput`) and the `WordPress.DB` sniffs. Don't exclude them in the ruleset to make warnings go away.
+
 ---
 
 ## 4. Bootstrap: `functions.php`
@@ -193,18 +315,17 @@ define( 'ACME_VERSION', '1.0.0' );
 define( 'ACME_DIR', get_template_directory() );
 define( 'ACME_URI', get_template_directory_uri() );
 
-// Composer autoloader when present; otherwise a minimal PSR-4 fallback so a
-// missing vendor/ folder never takes the site down.
+// Fallback autoloader: the site stays up if vendor/ is missing.
 if ( is_readable( ACME_DIR . '/vendor/autoload.php' ) ) {
 	require ACME_DIR . '/vendor/autoload.php';
 } else {
 	spl_autoload_register(
-		static function ( $class ) {
+		static function ( $class_name ) {
 			$prefix = 'Acme\\';
-			if ( 0 !== strpos( $class, $prefix ) ) {
+			if ( 0 !== strpos( $class_name, $prefix ) ) {
 				return;
 			}
-			$file = ACME_DIR . '/app/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
+			$file = ACME_DIR . '/app/' . str_replace( '\\', '/', substr( $class_name, strlen( $prefix ) ) ) . '.php';
 			if ( is_readable( $file ) ) {
 				require $file;
 			}
@@ -227,12 +348,18 @@ Acme\Classes\Init::init();
 
 ```php
 <?php
+/**
+ * Path, URL and namespace constants.
+ *
+ * @package Acme
+ */
+
 defined( 'ABSPATH' ) || exit;
 
 define( 'ACME_ASSETS_URI', ACME_URI . '/assets' );
 define( 'ACME_ASSETS_DIR', ACME_DIR . '/assets' );
-define( 'ACME_PARTIALS', '_partials' );          // used with get_template_part()
-define( 'ACME_REST_NAMESPACE', 'acme/v1' );      // build URLs with rest_url( ACME_REST_NAMESPACE . '/…' )
+define( 'ACME_PARTIALS', '_partials' );
+define( 'ACME_REST_NAMESPACE', 'acme/v1' );
 ```
 
 **MUST:**
@@ -255,11 +382,23 @@ namespace Acme\Traits;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * One instance per using class, so hooks are registered once.
+ */
 trait Singleton {
 
-	/** @var static|null One instance per using class. */
+	/**
+	 * Instance of the using class.
+	 *
+	 * @var static|null
+	 */
 	private static $instance = null;
 
+	/**
+	 * Shared instance.
+	 *
+	 * @return static
+	 */
 	final public static function get_instance() {
 		if ( null === self::$instance ) {
 			self::$instance = new self();
@@ -267,16 +406,28 @@ trait Singleton {
 		return self::$instance;
 	}
 
-	/** Protected: forces get_instance(), so hooks are never registered twice. */
+	/**
+	 * Protected: templates must use get_instance(), never `new`.
+	 */
 	protected function __construct() {
 		$this->hooks();
 	}
 
-	/** Register actions and filters. Override in the using class. */
+	/**
+	 * Register actions and filters. Override in the using class.
+	 */
 	protected function hooks() {}
 
+	/**
+	 * Singletons cannot be cloned.
+	 */
 	private function __clone() {}
 
+	/**
+	 * Singletons cannot be unserialized.
+	 *
+	 * @throws \LogicException Always.
+	 */
 	public function __wakeup() {
 		throw new \LogicException( 'Cannot unserialize a singleton.' );
 	}
@@ -291,14 +442,22 @@ namespace Acme\Pages;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Boots every page class.
+ */
 final class Init {
 
-	/** One line per page class. Order does not matter; constructors only add hooks. */
+	/**
+	 * Page classes to boot, one per line.
+	 */
 	private const CLASSES = array(
 		Homepage::class,
 		Events::class,
 	);
 
+	/**
+	 * Instantiate each registered class.
+	 */
 	public static function init() {
 		foreach ( self::CLASSES as $class ) {
 			$class::get_instance();
@@ -321,6 +480,7 @@ Use the same shape for `PostTypes\Init` and `Classes\Init`. Remove commented-out
 8. Add parameter and return types where WordPress always passes that type. Leave hook callback parameters untyped when core can pass `null` or mixed values.
 9. Templates get instances only through `::get_instance()`. Never use `new` on a singleton.
 10. Delete dead and commented-out code. Don't ship it.
+11. Follow the comment and docblock rules in §3.4.
 
 ### 5.4 Helpers: `app/Helpers/helpers.php`
 
@@ -328,45 +488,108 @@ Keep helpers small, pure, and prefixed. Make the `function_exists()` guard name 
 
 ```php
 <?php
+/**
+ * Template helpers.
+ *
+ * @package Acme
+ */
+
 defined( 'ABSPATH' ) || exit;
 
 /**
- * ACF-safe field read. Returns $default when ACF is inactive or the field is empty (null).
- * Pass $format = false for the raw stored value (e.g. date pickers: 'Y-m-d H:i:s').
+ * ACF-safe field read.
+ *
+ * @param string    $selector Field name.
+ * @param int|false $post_id  Post ID, or false for the current post or block.
+ * @param mixed     $fallback Returned when ACF is inactive or the value is null.
+ * @param bool      $format   False returns the raw stored value (date pickers: Y-m-d H:i:s).
+ * @return mixed
  */
-function acme_field( $selector, $post_id = false, $default = null, $format = true ) {
+function acme_field( $selector, $post_id = false, $fallback = null, $format = true ) {
 	if ( ! function_exists( 'get_field' ) ) {
-		return $default;
+		return $fallback;
 	}
 	$value = get_field( $selector, $post_id, $format );
-	return null === $value ? $default : $value;
+	return null === $value ? $fallback : $value;
 }
 
-/** Cache-busting version: file mtime for built assets, theme version as fallback. */
+/**
+ * Cache-busting version: file mtime, or the theme version if the file is missing.
+ *
+ * @param string $relative_path Path from the theme root.
+ * @return string
+ */
 function acme_asset_version( $relative_path ) {
 	$file = ACME_DIR . '/' . ltrim( $relative_path, '/' );
 	return is_readable( $file ) ? (string) filemtime( $file ) : ACME_VERSION;
 }
 
-/** Theme asset URL. */
+/**
+ * Theme asset URL.
+ *
+ * @param string $relative_path Path from the theme root.
+ * @return string
+ */
 function acme_asset_url( $relative_path ) {
 	return ACME_URI . '/' . ltrim( $relative_path, '/' );
 }
 
 /**
- * Read-only scalar from the query string, unslashed and sanitized. Rejects arrays.
- * Use only for display and filtering, never to authorize a state change.
+ * Read-only scalar from the query string, unslashed and sanitized. Never use it to authorize a change.
+ *
+ * @param string   $key       Query-string key.
+ * @param callable $sanitizer Sanitizer for the value.
+ * @param mixed    $fallback  Returned when missing or not a scalar.
+ * @return mixed
  */
-function acme_query_param( $key, $sanitizer = 'sanitize_text_field', $default = '' ) {
+function acme_query_param( $key, $sanitizer = 'sanitize_text_field', $fallback = '' ) {
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only public filter.
 	if ( ! isset( $_GET[ $key ] ) || ! is_scalar( $_GET[ $key ] ) ) {
-		return $default;
+		return $fallback;
 	}
 	// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized via $sanitizer.
 	return call_user_func( $sanitizer, wp_unslash( $_GET[ $key ] ) );
 }
 
-/** Multibyte-safe truncation for plain text. */
+/**
+ * Theme mod with its registered default. Escape at output.
+ *
+ * @param string $key Theme mod name.
+ * @return mixed
+ */
+function acme_mod( $key ) {
+	return \Acme\Core\AdminCustomizer::get( $key );
+}
+
+/**
+ * Echo an ACF Link field as an <a>. Prints nothing unless label and URL are both set.
+ *
+ * @param array|string $link      ACF Link value (url, title, target).
+ * @param string       $css_class Classes for the <a>.
+ */
+function acme_the_link( $link, $css_class = '' ) {
+	if ( ! is_array( $link ) || empty( $link['url'] ) || empty( $link['title'] ) ) {
+		return;
+	}
+	$new_tab = isset( $link['target'] ) && '_blank' === $link['target'];
+	printf(
+		'<a href="%1$s" class="%2$s"%3$s>%4$s%5$s</a>',
+		esc_url( $link['url'] ),
+		esc_attr( $css_class ),
+		$new_tab ? ' target="_blank" rel="noopener noreferrer"' : '',
+		esc_html( $link['title'] ),
+		$new_tab ? '<span class="screen-reader-text"> ' . esc_html__( '(opens in a new tab)', 'acme' ) . '</span>' : ''
+	);
+}
+
+/**
+ * Multibyte-safe truncation for plain text.
+ *
+ * @param string $text   Text.
+ * @param int    $length Maximum characters.
+ * @param string $more   Appended when truncated.
+ * @return string
+ */
 function acme_truncate( $text, $length = 100, $more = '…' ) {
 	$text = wp_strip_all_tags( (string) $text );
 	return mb_strlen( $text ) > $length ? rtrim( mb_substr( $text, 0, $length ) ) . $more : $text;
@@ -385,14 +608,20 @@ use Acme\Traits\Singleton;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Theme setup: supports, sidebars, image sizes, ACF JSON paths.
+ */
 final class Core {
 	use Singleton;
 
+	/**
+	 * Register hooks.
+	 */
 	protected function hooks() {
 		add_action( 'after_setup_theme', array( $this, 'setup' ) );
 		add_action( 'after_setup_theme', array( $this, 'content_width' ), 0 );
 		add_action( 'widgets_init', array( $this, 'register_sidebars' ) );
-		add_action( 'after_switch_theme', static function () { flush_rewrite_rules(); } ); // Only place rules are flushed.
+		add_action( 'after_switch_theme', static function () { flush_rewrite_rules(); } );
 
 		add_filter( 'acf/settings/save_json', array( $this, 'acf_json_save_path' ) );
 		add_filter( 'acf/settings/load_json', array( $this, 'acf_json_load_paths' ) );
@@ -400,8 +629,12 @@ final class Core {
 
 		Assets::get_instance();
 		AdminCustomizer::get_instance();
+		Menus::get_instance();
 	}
 
+	/**
+	 * Text domain, theme supports and image sizes.
+	 */
 	public function setup() {
 		load_theme_textdomain( 'acme', ACME_DIR . '/languages' );
 
@@ -412,22 +645,20 @@ final class Core {
 		add_theme_support( 'html5', array( 'search-form', 'comment-form', 'comment-list', 'gallery', 'caption', 'style', 'script', 'navigation-widgets' ) );
 		add_theme_support( 'customize-selective-refresh-widgets' );
 
-		// Register every size the design displays. Never output 'full' in cards or lists.
 		add_image_size( 'acme-card', 600, 400, true );
 		add_image_size( 'acme-hero', 1920, 1080, true );
-
-		register_nav_menus(
-			array(
-				'primary'     => __( 'Primary', 'acme' ),
-				'quick-links' => __( 'Quick Links', 'acme' ),
-			)
-		);
 	}
 
+	/**
+	 * Set the content width used by embeds and media.
+	 */
 	public function content_width() {
 		$GLOBALS['content_width'] = (int) apply_filters( 'acme_content_width', 640 );
 	}
 
+	/**
+	 * Register widget areas.
+	 */
 	public function register_sidebars() {
 		register_sidebar(
 			array(
@@ -441,17 +672,32 @@ final class Core {
 		);
 	}
 
+	/**
+	 * ACF Local JSON save path.
+	 *
+	 * @return string
+	 */
 	public function acf_json_save_path() {
 		return ACME_DIR . '/acf-json';
 	}
 
+	/**
+	 * ACF Local JSON load paths: the theme's folder only.
+	 *
+	 * @param string[] $paths Default paths.
+	 * @return string[]
+	 */
 	public function acf_json_load_paths( $paths ) {
 		unset( $paths[0] );
 		$paths[] = ACME_DIR . '/acf-json';
 		return $paths;
 	}
 
-	/** Field-group editing UI only outside production. */
+	/**
+	 * Show ACF's field-group screens outside production only.
+	 *
+	 * @return bool
+	 */
 	public function acf_show_admin() {
 		return in_array( wp_get_environment_type(), array( 'local', 'development', 'staging' ), true );
 	}
@@ -475,30 +721,39 @@ use WP_REST_Server;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Events page: data, assets and REST route.
+ */
 final class Events {
 	use Singleton;
 
-	public const POST_TYPE     = Event::POST_TYPE; // Reference the owner's constant; never retype the slug.
+	public const POST_TYPE     = Event::POST_TYPE;
 	public const TEMPLATE      = 'page-event.php';
 	private const HANDLE       = 'acme-events';
 	private const MAX_PER_PAGE = 24;
 	private const YEARS_CACHE  = 'acme_event_years';
 
-	/** Public filter param => taxonomy. Only these are ever queried. */
+	/**
+	 * Public filter param => taxonomy. Only these are ever queried.
+	 */
 	private const FILTERS = array(
 		'industry' => 'industry',
 		'location' => 'location',
 		'year'     => 'event_year',
 	);
 
+	/**
+	 * Register hooks.
+	 */
 	protected function hooks() {
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets' ) );
 		add_action( 'rest_api_init', array( $this, 'register_routes' ) );
-		add_action( 'save_post_' . self::POST_TYPE, array( $this, 'flush_cache' ) ); // Also fires on trash/untrash.
+		add_action( 'save_post_' . self::POST_TYPE, array( $this, 'flush_cache' ) );
 	}
 
-	/* ---------- Assets ---------- */
-
+	/**
+	 * Enqueue the events script on the Events template only.
+	 */
 	public function enqueue_assets() {
 		if ( ! is_page_template( self::TEMPLATE ) ) {
 			return;
@@ -517,8 +772,9 @@ final class Events {
 		);
 	}
 
-	/* ---------- REST ---------- */
-
+	/**
+	 * Register GET /acme/v1/events.
+	 */
 	public function register_routes() {
 		$slug = array(
 			'type'              => 'string',
@@ -546,16 +802,22 @@ final class Events {
 		);
 	}
 
+	/**
+	 * REST callback for GET /events.
+	 *
+	 * @param WP_REST_Request $request Validated request.
+	 * @return WP_REST_Response
+	 */
 	public function rest_get_events( WP_REST_Request $request ) {
 		return rest_ensure_response(
 			$this->get_events( $request->get_params() )
 		);
 	}
 
-	/* ---------- Data ---------- */
-
 	/**
-	 * @param array $filters status, industry, location, year, page, per_page. Untrusted: re-validated here.
+	 * Paginated events.
+	 *
+	 * @param array $filters status, industry, location, year, page, per_page. Re-validated here.
 	 * @return array{items: array, page: int, total_pages: int, total: int}
 	 */
 	public function get_events( array $filters = array() ) {
@@ -604,7 +866,12 @@ final class Events {
 		);
 	}
 
-	/** Terms for a filter dropdown. Core caches term queries; no extra cache needed. */
+	/**
+	 * Terms for one filter dropdown.
+	 *
+	 * @param string $param Filter key from FILTERS.
+	 * @return array[] Items with name and slug.
+	 */
 	public function get_filter_terms( $param ) {
 		if ( ! isset( self::FILTERS[ $param ] ) ) {
 			return array();
@@ -621,7 +888,11 @@ final class Events {
 		);
 	}
 
-	/** Raw SQL example: prepared, cached under a fixed key, invalidated on save. */
+	/**
+	 * Years that have published events, newest first.
+	 *
+	 * @return int[]
+	 */
 	public function get_event_years() {
 		$years = get_transient( self::YEARS_CACHE );
 		if ( false !== $years ) {
@@ -640,24 +911,34 @@ final class Events {
 		return $years;
 	}
 
+	/**
+	 * Drop cached event years when an event changes.
+	 *
+	 * @param int $post_id Saved post ID.
+	 */
 	public function flush_cache( $post_id ) {
 		if ( self::POST_TYPE === get_post_type( $post_id ) ) {
 			delete_transient( self::YEARS_CACHE );
 		}
 	}
 
-	/** One shape for templates and REST alike. Plain text and IDs; escaping happens at output. */
+	/**
+	 * Event data for templates and REST. Plain text and IDs; escape at output.
+	 *
+	 * @param WP_Post $post Event post.
+	 * @return array
+	 */
 	private function format_event( WP_Post $post ) {
-		$industries = get_the_terms( $post, 'industry' ); // Uses the term cache WP_Query primed.
+		$industries = get_the_terms( $post, 'industry' );
 
 		return array(
 			'id'         => $post->ID,
 			'title'      => html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES, 'UTF-8' ),
 			'url'        => get_permalink( $post ),
-			'datetime'   => (string) acme_field( 'event_datetime', $post->ID, '', false ), // Raw 'Y-m-d H:i:s'.
+			'datetime'   => (string) acme_field( 'event_datetime', $post->ID, '', false ), // Unformatted: Y-m-d H:i:s.
 			'location'   => (string) acme_field( 'event_location', $post->ID, '' ),
 			'image_id'   => (int) get_post_thumbnail_id( $post ),
-			'image_html' => get_the_post_thumbnail( $post, 'acme-card' ), // Core-built, escaped markup.
+			'image_html' => get_the_post_thumbnail( $post, 'acme-card' ),
 			'industries' => ( $industries && ! is_wp_error( $industries ) ) ? wp_list_pluck( $industries, 'name' ) : array(),
 		);
 	}
@@ -676,16 +957,25 @@ use Acme\Traits\Singleton;
 
 defined( 'ABSPATH' ) || exit;
 
+/**
+ * Event post type.
+ */
 final class Event {
 	use Singleton;
 
 	public const POST_TYPE = 'event';
 
+	/**
+	 * Register hooks.
+	 */
 	protected function hooks() {
 		add_action( 'init', array( $this, 'register' ) );
 		add_filter( 'enter_title_here', array( $this, 'title_placeholder' ), 10, 2 );
 	}
 
+	/**
+	 * Register the post type.
+	 */
 	public function register() {
 		register_post_type(
 			self::POST_TYPE,
@@ -707,6 +997,13 @@ final class Event {
 		);
 	}
 
+	/**
+	 * Title placeholder on the event edit screen.
+	 *
+	 * @param string   $title Default placeholder.
+	 * @param \WP_Post $post  Post being edited.
+	 * @return string
+	 */
 	public function title_placeholder( $title, $post ) {
 		return ( $post && self::POST_TYPE === $post->post_type ) ? __( 'Event name', 'acme' ) : $title;
 	}
@@ -714,6 +1011,473 @@ final class Event {
 ```
 
 When you relabel a core type (for example, renaming "Posts" to "News"), use the `post_type_labels_post` filter and wrap every label in `__()`. Do not mutate the `$wp_post_types` or `$menu` globals.
+
+### 5.8 Customizer class: `app/Core/AdminCustomizer.php`
+
+All Customizer code lives in this one class, booted from `Core`. Never also hook `customize_register` from `inc/customizer.php` or `functions.php`.
+
+**Layout:**
+- Extra logos go in core's **Site Identity** section (`title_tagline`).
+- Everything else goes in **one theme panel** (`acme`), split into **sections** by area of the site: Contact, Social links, Footer, Newsletter, and so on.
+- Each section holds setting and control pairs.
+
+**Data-driven definitions.** Declare sections and fields once, in `sections()`, and register them in a loop. Never copy `add_setting()` and `add_control()` blocks by hand. Each field's control type picks its sanitizer, so no setting can be registered without one. Defaults live in one constant that both `add_setting()` and the read accessor use.
+
+```php
+<?php
+namespace Acme\Core;
+
+use Acme\Traits\Singleton;
+use WP_Customize_Manager;
+use WP_Customize_Media_Control;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Customizer panel, sections and settings, defined as data.
+ */
+final class AdminCustomizer {
+	use Singleton;
+
+	public const PANEL = 'acme';
+
+	/**
+	 * Control type => sanitize_callback. Unknown types cannot be registered.
+	 */
+	private const SANITIZERS = array(
+		'text'     => 'sanitize_text_field',
+		'tel'      => 'sanitize_text_field',
+		'textarea' => 'sanitize_textarea_field',
+		'email'    => 'sanitize_email',
+		'url'      => 'esc_url_raw',
+		'number'   => 'absint',
+		'checkbox' => 'rest_sanitize_boolean',
+		'image'    => 'absint',
+	);
+
+	/**
+	 * Theme mod defaults, shared by add_setting() and get().
+	 */
+	private const DEFAULTS = array(
+		'acme_secondary_logo' => 0,
+		'acme_footer_logo'    => 0,
+	);
+
+	/**
+	 * Register hooks.
+	 */
+	protected function hooks() {
+		add_action( 'customize_register', array( $this, 'register' ) );
+		add_action( 'customize_preview_init', array( $this, 'enqueue_preview_script' ) );
+	}
+
+	/**
+	 * Section ID => title, priority, fields. Field keys are theme mod names; an optional
+	 * 'selector' adds a live-preview partial. A method because labels are translated.
+	 *
+	 * @return array
+	 */
+	private function sections() {
+		return array(
+			'acme_contact' => array(
+				'title'    => __( 'Contact', 'acme' ),
+				'priority' => 20,
+				'fields'   => array(
+					'acme_contact_title' => array( 'type' => 'text', 'label' => __( 'Heading', 'acme' ), 'selector' => '.site-footer__contact-title' ),
+					'acme_contact_phone' => array( 'type' => 'tel', 'label' => __( 'Phone', 'acme' ) ),
+					'acme_contact_email' => array( 'type' => 'email', 'label' => __( 'Email', 'acme' ) ),
+					'acme_contact_hours' => array( 'type' => 'text', 'label' => __( 'Opening hours', 'acme' ) ),
+				),
+			),
+			'acme_social'  => array(
+				'title'    => __( 'Social links', 'acme' ),
+				'priority' => 30,
+				'fields'   => array(
+					'acme_social_linkedin' => array( 'type' => 'url', 'label' => __( 'LinkedIn URL', 'acme' ) ),
+					'acme_social_youtube'  => array( 'type' => 'url', 'label' => __( 'YouTube URL', 'acme' ) ),
+				),
+			),
+			'acme_footer'  => array(
+				'title'    => __( 'Footer', 'acme' ),
+				'priority' => 40,
+				'fields'   => array(
+					'acme_footer_logo'  => array( 'type' => 'image', 'label' => __( 'Footer logo', 'acme' ) ),
+					'acme_footer_about' => array( 'type' => 'textarea', 'label' => __( 'About text', 'acme' ), 'selector' => '.site-footer__about' ),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Register sections, settings, controls and partials.
+	 *
+	 * @param WP_Customize_Manager $wp_customize Customizer manager.
+	 */
+	public function register( WP_Customize_Manager $wp_customize ) {
+		$wp_customize->get_setting( 'blogname' )->transport        = 'postMessage';
+		$wp_customize->get_setting( 'blogdescription' )->transport = 'postMessage';
+		$wp_customize->selective_refresh->add_partial( 'blogname', array( 'selector' => '.site-title a', 'render_callback' => array( $this, 'render_blogname' ) ) );
+		$wp_customize->selective_refresh->add_partial( 'blogdescription', array( 'selector' => '.site-description', 'render_callback' => array( $this, 'render_blogdescription' ) ) );
+
+		$this->add_field( $wp_customize, 'title_tagline', 'acme_secondary_logo', array( 'type' => 'image', 'label' => __( 'Secondary logo', 'acme' ), 'priority' => 9 ) );
+
+		$wp_customize->add_panel( self::PANEL, array( 'title' => __( 'Theme Settings', 'acme' ), 'priority' => 10 ) );
+
+		foreach ( $this->sections() as $section_id => $section ) {
+			$wp_customize->add_section( $section_id, array( 'title' => $section['title'], 'priority' => $section['priority'], 'panel' => self::PANEL ) );
+			foreach ( $section['fields'] as $setting_id => $field ) {
+				$this->add_field( $wp_customize, $section_id, $setting_id, $field );
+			}
+		}
+	}
+
+	/**
+	 * Add one setting, its control and an optional live-preview partial.
+	 *
+	 * @param WP_Customize_Manager $wp_customize Customizer manager.
+	 * @param string               $section_id   Section ID.
+	 * @param string               $setting_id   Theme mod name.
+	 * @param array                $field        Field definition from sections().
+	 */
+	private function add_field( WP_Customize_Manager $wp_customize, $section_id, $setting_id, array $field ) {
+		$type = $field['type'];
+
+		$wp_customize->add_setting(
+			$setting_id,
+			array(
+				'type'              => 'theme_mod',
+				'capability'        => 'edit_theme_options',
+				'default'           => self::default_for( $setting_id ),
+				'sanitize_callback' => self::SANITIZERS[ $type ],
+				'transport'         => empty( $field['selector'] ) ? 'refresh' : 'postMessage',
+			)
+		);
+
+		$control = array(
+			'label'    => $field['label'],
+			'section'  => $section_id,
+			'priority' => isset( $field['priority'] ) ? $field['priority'] : 10,
+		);
+
+		if ( 'image' === $type ) {
+			$wp_customize->add_control( new WP_Customize_Media_Control( $wp_customize, $setting_id, $control + array( 'mime_type' => 'image' ) ) );
+		} else {
+			$wp_customize->add_control( $setting_id, $control + array( 'type' => $type ) );
+		}
+
+		if ( ! empty( $field['selector'] ) ) {
+			$wp_customize->selective_refresh->add_partial(
+				$setting_id,
+				array(
+					'selector'        => $field['selector'],
+					'render_callback' => static function () use ( $setting_id, $type ) {
+						$text = esc_html( (string) self::get( $setting_id ) );
+						echo 'textarea' === $type ? nl2br( $text ) : $text; // phpcs:ignore WordPress.Security.EscapeOutput -- escaped above.
+					},
+				)
+			);
+		}
+	}
+
+	/**
+	 * Selective-refresh partial: site title.
+	 */
+	public function render_blogname() {
+		bloginfo( 'name' );
+	}
+
+	/**
+	 * Selective-refresh partial: tagline.
+	 */
+	public function render_blogdescription() {
+		bloginfo( 'description' );
+	}
+
+	/**
+	 * Enqueue the Customizer preview script.
+	 */
+	public function enqueue_preview_script() {
+		wp_enqueue_script(
+			'acme-customizer-preview',
+			acme_asset_url( 'assets/scripts/customizer.js' ),
+			array( 'customize-preview' ),
+			acme_asset_version( 'assets/scripts/customizer.js' ),
+			true
+		);
+	}
+
+	/**
+	 * Registered default for a theme mod.
+	 *
+	 * @param string $key Theme mod name.
+	 * @return mixed
+	 */
+	public static function default_for( $key ) {
+		return isset( self::DEFAULTS[ $key ] ) ? self::DEFAULTS[ $key ] : '';
+	}
+
+	/**
+	 * Theme mod with its registered default. Escape at output.
+	 *
+	 * @param string $key Theme mod name.
+	 * @return mixed
+	 */
+	public static function get( $key ) {
+		return get_theme_mod( $key, self::default_for( $key ) );
+	}
+}
+```
+
+**Using theme mods in templates.** Read them through `acme_mod()` (§5.4), never through scattered `get_theme_mod()` calls with no default, and escape at output. Render each repeated block (logos, social links) once, in a partial such as `_partials/_site-nav.php` or `_partials/_social-links.php`.
+
+```php
+<?php $acme_phone = acme_mod( 'acme_contact_phone' ); ?>
+<?php if ( $acme_phone ) : ?>
+	<a href="<?php echo esc_url( 'tel:' . preg_replace( '/[^0-9+]/', '', $acme_phone ) ); ?>"><?php echo esc_html( $acme_phone ); ?></a>
+<?php endif; ?>
+
+<p class="site-footer__about"><?php echo nl2br( esc_html( acme_mod( 'acme_footer_about' ) ) ); ?></p>
+
+<?php
+$acme_logo_id = (int) acme_mod( 'acme_secondary_logo' );
+if ( $acme_logo_id ) {
+	echo wp_get_attachment_image( $acme_logo_id, 'medium', false, array( 'alt' => get_bloginfo( 'name' ) ) );
+}
+?>
+
+<?php $acme_linkedin = acme_mod( 'acme_social_linkedin' ); ?>
+<?php if ( $acme_linkedin ) : ?>
+	<a href="<?php echo esc_url( $acme_linkedin ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'LinkedIn', 'acme' ); ?></a>
+<?php endif; ?>
+```
+
+**MUST:**
+
+- Use one text domain everywhere, the theme slug. Stray domains such as `acme-backend` never get translated.
+- Wrap panel and section titles and control labels in `__()`. Panel `description` text is plain text in `__()`, not hard-coded HTML.
+- Give a selective-refresh partial's element the same markup and escaping in the template as in the partial's `render_callback`. The selector must match exactly one element.
+- Keep option keys stable when refactoring (§1). If an existing image setting stores URLs (from `WP_Customize_Image_Control`), don't switch that key to `absint` in place: saved URLs would turn into `0` the next time someone saves. Register a new `…_id` key with the Media control, and until the image has been re-picked, fall back in templates to the old URL mod, escaped with `esc_url()`.
+- Theme mods are one autoloaded option, so keep them small: text, URLs and IDs. Content that editors manage per page belongs in post meta or ACF fields, not the Customizer.
+
+### 5.9 Navigation menus: `app/Core/Menus.php`
+
+**What the theme does in code, and what the site owner does in the admin**
+
+| Part | Who does it | Where it lives |
+|---|---|---|
+| **Menu locations** (named slots such as "Primary" or "Footer quick links") | Theme code: `register_nav_menus()` | `Core\Menus` |
+| **Rendering** a location | Theme code: `wp_nav_menu( array( 'theme_location' => … ) )` | `_partials/_site-nav.php` |
+| **Creating menus, adding and ordering items, assigning a menu to a location** | The site owner, in the admin, by default | Database: `nav_menu` terms, `nav_menu_item` posts, and the `nav_menu_locations` theme mod |
+
+Menus are **site content, not theme files**. Deploying or switching the theme does not create them. That's why a new location shows nothing until someone builds a menu and assigns it, unless you use one of the automation options below.
+
+```php
+<?php
+namespace Acme\Core;
+
+use Acme\Traits\Singleton;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Menu locations and active-parent highlighting.
+ */
+final class Menus {
+	use Singleton;
+
+	/**
+	 * Single post type => path of the page that lists it.
+	 */
+	private const PARENT_PAGES = array(
+		'event' => 'events',
+	);
+
+	/**
+	 * Register hooks.
+	 */
+	protected function hooks() {
+		add_action( 'after_setup_theme', array( $this, 'register' ) );
+		add_filter( 'nav_menu_css_class', array( $this, 'highlight_parent' ), 10, 2 );
+	}
+
+	/**
+	 * Location slug => admin label. Renaming a slug unassigns its menu.
+	 *
+	 * @return array
+	 */
+	private function locations() {
+		return array(
+			'primary'     => __( 'Primary', 'acme' ),
+			'quick-links' => __( 'Footer quick links', 'acme' ),
+		);
+	}
+
+	/**
+	 * Register menu locations.
+	 */
+	public function register() {
+		register_nav_menus( $this->locations() );
+	}
+
+	/**
+	 * Mark the listing page's menu item as an ancestor on single views.
+	 *
+	 * @param string[] $classes Menu item classes.
+	 * @param \WP_Post $item    Menu item.
+	 * @return string[]
+	 */
+	public function highlight_parent( $classes, $item ) {
+		if ( 'page' !== $item->object || ! is_singular( array_keys( self::PARENT_PAGES ) ) ) {
+			return $classes;
+		}
+		$parent_id = $this->parent_page_id( get_post_type() );
+		if ( $parent_id && (int) $item->object_id === $parent_id ) {
+			$classes[] = 'current-menu-ancestor';
+		}
+		return $classes;
+	}
+
+	/**
+	 * Listing page ID for a post type, looked up once per request.
+	 *
+	 * @param string $post_type Post type.
+	 * @return int
+	 */
+	private function parent_page_id( $post_type ) {
+		static $ids = array();
+		if ( ! array_key_exists( $post_type, $ids ) ) {
+			$page              = get_page_by_path( self::PARENT_PAGES[ $post_type ] );
+			$ids[ $post_type ] = $page ? (int) $page->ID : 0;
+		}
+		return $ids[ $post_type ];
+	}
+}
+```
+
+The posts page already gets `current_page_parent` on single posts from core, so don't map `post` here.
+
+**Rendering (`_partials/_site-nav.php`).** Render each location once in this partial. For responsive layouts, use CSS or a modifier class, not a second `wp_nav_menu()` call or a second location.
+
+```php
+<?php
+/**
+ * Primary navigation.
+ *
+ * @package Acme
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+if ( has_nav_menu( 'primary' ) ) {
+	wp_nav_menu(
+		array(
+			'theme_location'  => 'primary',
+			'container'       => 'nav',
+			'container_class' => 'site-nav',
+			'menu_class'      => 'site-nav__list',
+			'depth'           => 2,
+			'fallback_cb'     => false,
+			'walker'          => new \Acme\Core\MenuWalker(),
+		)
+	);
+}
+```
+
+`container` accepts only `div` or `nav`. `'fallback_cb' => false` stops core from listing every page when no menu is assigned. Set `depth` to what the CSS and walker support. Pass `'container_aria_label' => __( 'Primary', 'acme' )` when there is more than one `<nav>` on the page.
+
+**Automating menu creation: only when the user asks for it.** By default, register the locations and tell the user how to build the menus (see "Tell the user" below). Seed menus only if the user asks for menus to exist without manual setup. Choose one option:
+
+1. **Starter content (fresh sites only).** Core applies it when a site that has never been customized opens the Customizer and the owner clicks Publish. It never touches an existing site. Add to `Core::setup()`:
+
+   ```php
+   add_theme_support(
+   	'starter-content',
+   	array(
+   		'posts'     => array( 'about', 'contact' ),
+   		'nav_menus' => array(
+   			'primary' => array(
+   				'name'  => __( 'Primary', 'acme' ),
+   				'items' => array( 'link_home', 'page_about', 'page_contact' ),
+   			),
+   		),
+   	)
+   );
+   ```
+
+2. **One-time seeding on theme activation (existing sites).** The seeding must not overwrite anything. It only fills **empty** locations, reuses an existing menu with the same name, skips pages that don't exist, and never runs on normal requests. Add `add_action( 'after_switch_theme', array( $this, 'seed_menus' ) );` to `Menus::hooks()`:
+
+   ```php
+   /**
+    * Create and assign menus for empty locations, once, on theme activation.
+    */
+   public function seed_menus() {
+   	if ( ! current_user_can( 'edit_theme_options' ) ) {
+   		return; // after_switch_theme can fire on a visitor's request after a CLI switch.
+   	}
+   	$locations = get_theme_mod( 'nav_menu_locations', array() );
+   	$seed      = array(
+   		'primary' => array(
+   			'name'  => __( 'Primary', 'acme' ),
+   			'pages' => array( 'about', 'events', 'news' ),
+   		),
+   	);
+
+   	foreach ( $seed as $location => $menu ) {
+   		if ( ! empty( $locations[ $location ] ) ) {
+   			continue;
+   		}
+   		$existing = wp_get_nav_menu_object( $menu['name'] );
+   		$menu_id  = $existing ? (int) $existing->term_id : wp_create_nav_menu( $menu['name'] );
+   		if ( is_wp_error( $menu_id ) ) {
+   			continue;
+   		}
+   		if ( ! $existing ) {
+   			foreach ( $menu['pages'] as $position => $path ) {
+   				$page = get_page_by_path( $path );
+   				if ( ! $page || 'publish' !== $page->post_status ) {
+   					continue;
+   				}
+   				wp_update_nav_menu_item(
+   					$menu_id,
+   					0,
+   					array(
+   						'menu-item-object-id' => $page->ID,
+   						'menu-item-object'    => 'page',
+   						'menu-item-type'      => 'post_type',
+   						'menu-item-status'    => 'publish',
+   						'menu-item-position'  => $position + 1,
+   					)
+   				);
+   			}
+   		}
+   		$locations[ $location ] = $menu_id;
+   	}
+   	set_theme_mod( 'nav_menu_locations', $locations );
+   }
+   ```
+
+3. **WP-CLI (deployments and staging), with no theme code:**
+
+   ```bash
+   wp menu create "Primary"
+   wp menu item add-post primary <page-id>          # repeat per page, in order
+   wp menu item add-custom primary "Home" /
+   wp menu location assign primary primary          # <menu> <location>
+   wp menu location list                            # verify
+   ```
+
+Never create menus or menu items in `init`, `wp_loaded`, a template, or any code that runs on every request. Never hard-code menu item URLs or page IDs from one environment. Look pages up by path and skip any that are missing.
+
+**Tell the user.** Whenever you add or rename a menu location, end your report with the admin steps, filled in with the real location names:
+
+> **Set up the menu (once, in the WordPress admin):**
+> 1. Go to **Appearance → Menus** (or **Appearance → Customize → Menus**).
+> 2. Click **create a new menu**, name it (e.g. "Primary"), and click **Create Menu**.
+> 3. From the left panel, add **Pages**, **Custom Links**, **Posts** or **Categories**. Drag items to reorder them, and drag one slightly right to make it a dropdown child.
+> 4. Under **Menu Settings → Display location**, tick **{Location label}**. Existing menus can also be assigned in the **Manage Locations** tab.
+> 5. Click **Save Menu**.
+>
+> If you renamed a location, re-assign its menu in **Manage Locations**: the old assignment doesn't carry over.
 
 ---
 
@@ -766,15 +1530,15 @@ $acme_result = $acme_events->get_events(
 		<ul class="events__list">
 			<?php foreach ( $acme_result['items'] as $acme_event ) : ?>
 				<li class="events__item">
-					<a href="<?php echo esc_url( $acme_event['url'] ); ?>">
-						<?php echo wp_get_attachment_image( $acme_event['image_id'], 'acme-card' ); // Core-escaped. ?>
-						<h3><?php echo esc_html( $acme_event['title'] ); ?></h3>
-						<?php if ( $acme_event['datetime'] ) : ?>
-							<time datetime="<?php echo esc_attr( mysql2date( 'c', $acme_event['datetime'] ) ); ?>">
-								<?php echo esc_html( mysql2date( get_option( 'date_format' ), $acme_event['datetime'] ) ); ?>
-							</time>
-						<?php endif; ?>
-					</a>
+					<?php echo wp_get_attachment_image( $acme_event['image_id'], 'acme-card', false, array( 'alt' => '' ) ); ?>
+					<h3 class="events__title">
+						<a class="events__link" href="<?php echo esc_url( $acme_event['url'] ); ?>"><?php echo esc_html( $acme_event['title'] ); ?></a>
+					</h3>
+					<?php if ( $acme_event['datetime'] ) : ?>
+						<time datetime="<?php echo esc_attr( mysql2date( 'c', $acme_event['datetime'] ) ); ?>">
+							<?php echo esc_html( mysql2date( get_option( 'date_format' ), $acme_event['datetime'] ) ); ?>
+						</time>
+					<?php endif; ?>
 				</li>
 			<?php endforeach; ?>
 		</ul>
@@ -807,7 +1571,7 @@ get_template_part(
 	array(
 		'title'       => acme_field( 'page_hero_title', $acme_page_id, '' ),
 		'subtitle'    => acme_field( 'hero_subtitle', $acme_page_id, '' ),
-		'image_id'    => (int) acme_field( 'page_hero_background_image', $acme_page_id, 0 ), // ACF return format: ID.
+		'image_id'    => (int) acme_field( 'page_hero_background_image', $acme_page_id, 0 ),
 		'button_text' => acme_field( 'page_button_title', $acme_page_id, '' ),
 		'button_url'  => acme_field( 'page_button_url', $acme_page_id, '' ),
 	)
@@ -818,6 +1582,12 @@ get_template_part(
 
 ```php
 <?php
+/**
+ * Page hero. Data arrives in $args.
+ *
+ * @package Acme
+ */
+
 defined( 'ABSPATH' ) || exit;
 
 $args = wp_parse_args(
@@ -828,7 +1598,6 @@ $args = wp_parse_args(
 <div class="hero">
 	<?php
 	if ( $args['image_id'] ) {
-		// LCP image: real <img>, eager, high priority, responsive. Never a CSS background for the hero.
 		echo wp_get_attachment_image(
 			$args['image_id'],
 			'acme-hero',
@@ -861,6 +1630,148 @@ $args = wp_parse_args(
 - Use conditionals with their real signatures: `is_post_type_archive( 'event' )`, not `is_archive( 'event' )`; `is_singular( array( 'event', 'job' ) )`; and `is_page_template( 'page-event.php' )` in place of slug checks such as `is_page( 'events' )`.
 
 ---
+
+### 6.4 From `frontend/` HTML to editable templates (classic)
+
+The design arrives as static HTML in the theme's `frontend/` folder: `frontend/index.html`, `frontend/events.html`, and so on, with their CSS, JS and images. That HTML is the **source of truth for markup and class names**. It is never runtime code.
+
+**Rules for `frontend/`:**
+- Use it as reference only. Never `include`, `require`, enqueue or link anything inside `frontend/`, and don't edit it unless asked.
+- Copy the assets you need into `assets/`: CSS into the CSS source, JS into `assets/scripts/`, decorative images into `assets/images/`, fonts into `assets/fonts/`.
+- Exclude `frontend/` from phpcs (§3.4) and from production deploys.
+- If you can't tell which template a frontend file maps to, ask.
+
+**Where each kind of content goes.** Every element must be editable without touching code:
+
+| In the HTML | Becomes | Edited in | Output with |
+|---|---|---|---|
+| Heading, label, short text | ACF **Text**, with `maxlength` from the design | Page edit screen | `esc_html()` |
+| Paragraph text | ACF **Textarea** (`new_lines: ""`) | Page edit screen | `nl2br( esc_html() )` |
+| Text with bold, italics or links | ACF **WYSIWYG** (basic toolbar, `media_upload: 0`) | Page edit screen | `wp_kses_post()` |
+| **Button or text link** | ACF **Link** (`return_format: array`). One field gives **Link Text**, **URL** and **Open in a new tab**. | Page edit screen | `acme_the_link()` |
+| Image | ACF **Image** (`return_format: id`) | Page edit screen | `wp_get_attachment_image()` |
+| Repeated cards, stats, steps, logos | ACF **Repeater** (PRO), with sub fields for each element of one card and `min`/`max` from the design | Page edit screen | `foreach` |
+| Hand-picked posts (featured news) | ACF **Relationship** (`return_format: id`, `min`/`max`) | Page edit screen | one `WP_Query` with `post__in` (§8.1) |
+| Latest posts or events | `WP_Query` in the page class. The heading, intro and "view all" link are fields. | Page edit screen | §6.2 |
+| Video | ACF **oEmbed** or **URL** | Page edit screen | `wp_oembed_get()` / `esc_url()` |
+| Form | ACF **Text** holding a form plugin's shortcode | Page edit screen | `do_shortcode()` |
+| Header and footer text, contact details, social links, logos | Customizer (§5.8) | Appearance → Customize | `acme_mod()` |
+| Navigation links | Menu location (§5.9) | Appearance → Menus | `wp_nav_menu()` |
+| Decorative shapes, patterns, UI icons | Theme files in `assets/images/` (not content) | n/a | `<img>` with width, height and `alt=""` |
+| Interface wording ("Read more", "No results", aria labels) | Translatable strings, e.g. `esc_html_e()`. Make them Customizer settings only if the user asks. | Translation files | `esc_html_e()` |
+
+**Buttons always have two inputs, a label and a link.** Use one ACF Link field per button. An empty Link field means the button isn't rendered. Never hard-code either part, and never render `href="#"`. Themes that already use separate text and URL fields keep them, because the data is already saved, and render the button only when both are filled.
+
+**Conversion steps for one page:**
+1. **Inventory.** For each section of the HTML file, list every text, button or link, image and repeated item. Name the fields `{section}_{element}` (`hero_title`, `hero_button`, `stats_items`). Include this inventory in your report.
+2. **Shared parts first.** Move the header and footer markup into `header.php`, `footer.php` and `_partials/` once. Their content comes from the Customizer and menus.
+3. **Field group.** Create one field group per page template in `acf-json/` (§6.5), with one tab per section, in page order. Give every field instructions, and use the design's own text as the `default_value`.
+4. **Getter.** Add `get_contents( $page_id )` to the page class. It returns every field with a typed fallback.
+5. **Template part.** Paste the HTML section, keeping its classes and structure. Replace each text node and each `href`, `src` and `alt` with escaped field output, images with `wp_get_attachment_image( $id, $size, false, array( 'class' => '…original classes…' ) )`, and repeated items with loops. Render each section only when it has content.
+6. **Assets.** Enqueue the page's JS from the page class only (§8.4). Replace inline `style=""` attributes with classes.
+7. **Audit.** Search the template for literal text between tags and in attributes. Nothing may remain except translation calls.
+
+In `app/Pages/Homepage.php`:
+
+```php
+<?php
+/**
+ * All editable fields of a page, with typed fallbacks.
+ *
+ * @param int $page_id Page ID.
+ * @return array
+ */
+public function get_contents( $page_id ) {
+	return array(
+		'hero_title'  => (string) acme_field( 'hero_title', $page_id, '' ),
+		'hero_text'   => (string) acme_field( 'hero_text', $page_id, '' ),
+		'hero_button' => acme_field( 'hero_button', $page_id ) ?: array(),
+		'hero_image'  => (int) acme_field( 'hero_image', $page_id, 0 ),
+		'stats_items' => acme_field( 'stats_items', $page_id ) ?: array(),
+	);
+}
+```
+
+In `template-parts/content-home.php`:
+
+```php
+<?php
+/**
+ * Homepage body.
+ *
+ * @package Acme
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$acme_c = Acme\Pages\Homepage::get_instance()->get_contents( get_queried_object_id() );
+?>
+<?php if ( $acme_c['hero_title'] || $acme_c['hero_button'] ) : ?>
+	<section class="hero">
+		<?php echo wp_get_attachment_image( $acme_c['hero_image'], 'acme-hero', false, array( 'class' => 'hero__bg', 'loading' => false, 'fetchpriority' => 'high', 'alt' => '' ) ); ?>
+		<h1 class="hero__title"><?php echo esc_html( $acme_c['hero_title'] ); ?></h1>
+		<?php if ( $acme_c['hero_text'] ) : ?>
+			<p class="hero__text"><?php echo nl2br( esc_html( $acme_c['hero_text'] ) ); ?></p>
+		<?php endif; ?>
+		<?php acme_the_link( $acme_c['hero_button'], 'btn btn--primary' ); ?>
+	</section>
+<?php endif; ?>
+
+<?php if ( $acme_c['stats_items'] ) : ?>
+	<ul class="stats">
+		<?php foreach ( $acme_c['stats_items'] as $acme_item ) : ?>
+			<li class="stats__item">
+				<span class="stats__number"><?php echo esc_html( $acme_item['number'] ); ?></span>
+				<span class="stats__label"><?php echo esc_html( $acme_item['label'] ); ?></span>
+			</li>
+		<?php endforeach; ?>
+	</ul>
+<?php endif; ?>
+```
+
+### 6.5 ACF field groups as Local JSON
+
+Write field groups as JSON files in `acf-json/`, one file per group, named `{group key}.json`. ACF loads them directly, so the fields appear on edit screens without a database import.
+
+- **Location by template or type, never by page ID.** Use `page_template == page-{name}.php`, `page_type == front_page`, `post_type == event`, or `block == acme/{name}`. Page IDs differ between local, staging and production.
+- **Keys** are permanent and unique: `group_{page}` and `field_{page}_{name}` (for example, `field_home_hero_title`). Never change or reuse an existing field's key, because saved values are linked to it.
+- **Return formats:** Image → `id`, Link → `array`, Relationship and Post Object → `id`.
+- Every field gets `instructions` saying where it appears. Required content gets `"required": 1`. Text gets a `maxlength` matched to the design, instead of truncating in PHP.
+- Repeater sub fields carry `"parent_repeater": "{repeater key}"`.
+- Set `modified` to the current Unix time whenever you change a file, so other environments detect the change.
+
+```json
+{
+	"key": "group_home",
+	"title": "Homepage",
+	"fields": [
+		{ "key": "field_home_tab_hero", "label": "Hero", "name": "", "type": "tab", "placement": "top" },
+		{ "key": "field_home_hero_title", "label": "Title", "name": "hero_title", "type": "text", "required": 1, "maxlength": 80, "default_value": "Welcome to the alumni network", "instructions": "Large heading at the top of the page." },
+		{ "key": "field_home_hero_text", "label": "Text", "name": "hero_text", "type": "textarea", "rows": 3, "new_lines": "", "maxlength": 220, "instructions": "Short paragraph under the heading." },
+		{ "key": "field_home_hero_button", "label": "Button", "name": "hero_button", "type": "link", "return_format": "array", "instructions": "Button label, link, and whether it opens in a new tab. Leave empty to hide the button." },
+		{ "key": "field_home_hero_image", "label": "Background image", "name": "hero_image", "type": "image", "return_format": "id", "preview_size": "medium", "mime_types": "jpg, jpeg, png, webp", "instructions": "At least 1920 × 1080 px." },
+		{ "key": "field_home_tab_stats", "label": "Stats", "name": "", "type": "tab", "placement": "top" },
+		{
+			"key": "field_home_stats_items", "label": "Stats", "name": "stats_items", "type": "repeater", "layout": "table", "min": 0, "max": 4, "button_label": "Add stat",
+			"sub_fields": [
+				{ "key": "field_home_stats_number", "label": "Number", "name": "number", "type": "text", "maxlength": 12, "parent_repeater": "field_home_stats_items" },
+				{ "key": "field_home_stats_label", "label": "Label", "name": "label", "type": "text", "maxlength": 40, "parent_repeater": "field_home_stats_items" }
+			]
+		}
+	],
+	"location": [ [ { "param": "page_type", "operator": "==", "value": "front_page" } ] ],
+	"position": "normal",
+	"style": "default",
+	"active": true,
+	"modified": 1764892800
+}
+```
+
+**Tell the user** after adding or changing field groups:
+
+> 1. Open the page in **Pages → Edit**. For a new template, choose it under **Template** in the page settings first. The new fields appear below the editor, grouped in tabs.
+> 2. Fill in each tab, then click **Update**.
+> 3. To change the field groups in ACF's own screen, go to **ACF → Field Groups**, choose **Sync available**, and click **Sync**. ACF's screens are hidden on production by design (§5.5).
 
 ## 7. Security
 
@@ -941,11 +1852,13 @@ Never perform a state change on GET. That includes logout or view-count links, b
 Keep existing `wp_ajax_*` handlers working, but harden them. Use REST for new endpoints.
 
 ```php
-// In hooks():
-add_action( 'wp_ajax_acme_save_preference', array( $this, 'ajax_save_preference' ) ); // No nopriv: logged-in only.
+add_action( 'wp_ajax_acme_save_preference', array( $this, 'ajax_save_preference' ) ); // Logged-in only: no nopriv hook.
 
+/**
+ * AJAX: save the current user's listing view (grid or list).
+ */
 public function ajax_save_preference() {
-	check_ajax_referer( 'acme_save_preference', 'nonce' ); // Dies with 403 on failure.
+	check_ajax_referer( 'acme_save_preference', 'nonce' );
 	if ( ! current_user_can( 'read' ) ) {
 		wp_send_json_error( array( 'message' => __( 'Not allowed.', 'acme' ) ), 403 );
 	}
@@ -958,7 +1871,7 @@ public function ajax_save_preference() {
 }
 ```
 
-For form posts, register `admin_post_acme_{action}`. Verify with `check_admin_referer()` and `current_user_can()`, then finish with `wp_safe_redirect( wp_get_referer() ?: admin_url() ); exit;`.
+Register the handler in `hooks()`. For form posts, register `admin_post_acme_{action}`. Verify with `check_admin_referer()` and `current_user_can()`, then finish with `wp_safe_redirect( wp_get_referer() ?: admin_url() ); exit;`.
 
 Register `wp_ajax_nopriv_*` only for public reads, and those should be REST GET routes anyway (§7.3).
 
@@ -972,26 +1885,11 @@ Register `wp_ajax_nopriv_*` only for public reads, and those should be REST GET 
 
 ### 7.7 Customizer and theme mods
 
-Every `add_setting()` declares `type`, `capability`, `sanitize_callback`, and `default`.
+The class pattern is in §5.8. The rules:
 
-```php
-$wp_customize->add_section( 'acme_contact', array( 'title' => __( 'Contact', 'acme' ), 'panel' => 'acme' ) );
-
-$wp_customize->add_setting(
-	'acme_contact_email',
-	array(
-		'type'              => 'theme_mod',
-		'capability'        => 'edit_theme_options',
-		'default'           => '',
-		'sanitize_callback' => 'sanitize_email',
-	)
-);
-$wp_customize->add_control( 'acme_contact_email', array( 'label' => __( 'Contact email', 'acme' ), 'section' => 'acme_contact', 'type' => 'email' ) );
-
-// Images: store the attachment ID, not a URL, so templates can use wp_get_attachment_image().
-$wp_customize->add_setting( 'acme_secondary_logo', array( 'type' => 'theme_mod', 'capability' => 'edit_theme_options', 'default' => 0, 'sanitize_callback' => 'absint' ) );
-$wp_customize->add_control( new \WP_Customize_Media_Control( $wp_customize, 'acme_secondary_logo', array( 'label' => __( 'Secondary logo', 'acme' ), 'section' => 'title_tagline', 'mime_type' => 'image' ) ) );
-```
+- Every `add_setting()` declares `type => 'theme_mod'`, `capability => 'edit_theme_options'`, a `default` from the shared `DEFAULTS`, and a `sanitize_callback` chosen by control type (table below).
+- Image settings store the attachment ID (`WP_Customize_Media_Control` + `absint`), never a URL, so templates can use `wp_get_attachment_image()`.
+- A setting with `postMessage` transport has either a selective-refresh partial or a preview-script binding. Otherwise the preview never updates.
 
 | Control type | `sanitize_callback` |
 |---|---|
@@ -1005,7 +1903,7 @@ $wp_customize->add_control( new \WP_Customize_Media_Control( $wp_customize, 'acm
 | colour | `sanitize_hex_color` |
 | media or image | `absint` (attachment ID) |
 
-Escape theme mods on output like any other data: `echo esc_html( get_theme_mod( 'acme_contact_email', '' ) );`. Enqueue Customizer preview scripts on `customize_preview_init` from paths that exist.
+Escape theme mods on output like any other data: `echo esc_html( acme_mod( 'acme_contact_email' ) );`. Enqueue the preview script only on `customize_preview_init`, from `assets/scripts/customizer.js`, and check that the file exists.
 
 ### 7.8 Third-party code, redirects, cookies, environment
 
@@ -1101,9 +1999,9 @@ Escape theme mods on output like any other data: `echo esc_html( get_theme_mod( 
 ### 9.1 New theme
 
 1. Create the §3 tree. Write `style.css` (§3.3), `functions.php` (§4), `inc/define-paths.php`, `app/Traits/Singleton.php`, the three `Init.php` registries, and `Core`, `Assets` and `AdminCustomizer`.
-2. Write `composer.json` with `"autoload": { "psr-4": { "Acme\\": "app/" }, "files": [ "app/Helpers/helpers.php" ] }` and `"require": { "php": ">=7.4" }`. Run `composer dump-autoload -o`.
+2. Write `composer.json` with `"autoload": { "psr-4": { "Acme\\": "app/" }, "files": [ "app/Helpers/helpers.php" ] }` and `"require": { "php": ">=7.4" }`, then install WPCS and write `phpcs.xml.dist` (§3.4). Run `composer dump-autoload -o`.
 3. Write `header.php` (chrome plus `_partials/_site-nav.php`), `footer.php`, `index.php`, `page.php`, `single.php`, `archive.php`, `search.php`, `404.php`, and `template-parts/content-none.php`.
-4. Register image sizes and menus in `Core::setup()`.
+4. Register image sizes in `Core::setup()` and menu locations in `Core\Menus` (§5.9). Seed menus only if asked.
 5. Run §11.
 
 ### 9.2 Add a page template
@@ -1131,13 +2029,23 @@ Escape theme mods on output like any other data: `echo esc_html( get_theme_mod( 
 
 ### 9.5 Add a Customizer setting
 
-Add the section, setting and control in `AdminCustomizer::register()` with the full §7.7 argument set. Read the value with `get_theme_mod( 'key', $default )` and escape it at output.
+1. Add one field entry to the right section in `AdminCustomizer::sections()`. Add a new section only for a new area of the site, and never add a second panel.
+2. Choose a `type` that exists in `SANITIZERS`. If you need a new control type, add its sanitizer to `SANITIZERS` first.
+3. If the default is not empty, add it to `DEFAULTS`.
+4. For text shown on the page, add a `selector` so the preview updates live, and give the template element that class.
+5. Read the value in templates with `acme_mod( 'key' )` and escape it for its context (§5.8 examples).
+6. In the Customizer, check that the value saves, previews, and renders. Also check that the page renders with the setting left empty.
 
 ### 9.6 Refactor or review existing code
 
 Go through §10 top to bottom against the files in scope. Fix what you were asked to touch, and list the rest with `file:line` references in your report. Don't change saved keys (§1).
 
 ---
+
+### 9.7 Convert a `frontend/` page
+
+- **Classic:** follow §6.4 steps 1–7, write the field group (§6.5), and report the field inventory and the user steps.
+- **Block:** follow §12.5.
 
 ## 10. Weak patterns and their replacements
 
@@ -1148,7 +2056,12 @@ These patterns appeared in the source theme. Never write them, and replace them 
 | `get_instance()` copied into every class, public constructors, `new Homepage()` in templates | `Singleton` trait, protected constructor, `::get_instance()` only (§5.1) |
 | Bootstrap calls hidden in `inc/template-functions.php` | Init calls at the end of `functions.php` (§4) |
 | `require __DIR__ . '/vendor/autoload.php'` unguarded | Guarded require plus fallback autoloader (§4) |
-| Customizer `add_setting()` without `sanitize_callback`; image controls storing URLs | Full argument set; media control storing an ID (§7.7) |
+| Customizer `add_setting()` without `sanitize_callback`; image controls storing URLs | Data-driven fields with a sanitizer per type; media control storing an ID (§5.8) |
+| About 500 lines of hand-copied `add_setting()`/`add_control()` pairs | `sections()` definition + registration loop (§5.8) |
+| `customize_register` hooked in both `inc/customizer.php` and `AdminCustomizer` | `AdminCustomizer` only |
+| `get_theme_mod( 'key' ) ?? ''` with no default; `'default' => '#'` for links | `acme_mod( 'key' )` with a shared `DEFAULTS` entry; empty default, so no link renders |
+| Logo `get_theme_mod()` and `<img>` markup repeated in four templates | One partial using `wp_get_attachment_image()` |
+| A second text domain (`'acme-backend'`) in Customizer labels | The theme slug as the only text domain |
 | `echo __( $var, 'td' )`, `esc_html__( $field, 'td' )` | `echo esc_html( $var )` (§7.1) |
 | `<?php echo $hero_title; ?>`, `url(<?php echo $img; ?>)`, `<?php esc_attr( $x ); ?>` | Context escaping with `echo`; `<img>` for hero images (§6.3, §7.1) |
 | `$_GET['x']` read raw in templates, echoed with `ucfirst()` | `acme_query_param()` + allowlist + `esc_attr()` |
@@ -1178,6 +2091,21 @@ These patterns appeared in the source theme. Never write them, and replace them 
 | Bare template with its own `<html>`, hard-coded `<link>` and no `wp_head()` | `wp_head()` and `wp_footer()` always; enqueue styles |
 | `Requires PHP: 5.6` on code using PHP 7 syntax; stale `Tested up to` | Accurate headers (§3.3) |
 | Commented-out code blocks left in classes and registries | Delete them |
+| `wptrt/wpthemereview` + `dealerdirect` `^0.7` + WPCS 2 ruleset | WPCS 3 + PHPCompatibilityWP + the §3.4 ruleset |
+| Parameters named `$default`, `$class` and similar reserved keywords | `$fallback`, `$class_name` |
+| `'container' => 'ul'` (invalid, silently dropped); `wp_nav_menu()` with no `has_nav_menu()` guard or `fallback_cb` | `'container' => 'nav'`, `has_nav_menu()`, `'fallback_cb' => false` (§5.9) |
+| A registered `mobile` location no template renders; `primary` rendered twice in four copies of the nav | Register only rendered locations; one partial, one call per location |
+| Parent-item highlighting that calls `get_post()` for every menu item | Memoized parent-page lookup (§5.9) |
+| A button made of a Text field, a Page Link field and a `show_button` toggle | One ACF Link field; an empty value hides the button (§6.4) |
+| Field-group location rules by page ID (`page == 21`) | `page_template`, `page_type`, `post_type` or `block` rules (§6.5) |
+| Truncating editor text in PHP to fit the design | `maxlength` on the field + CSS line clamp |
+| Copy, links or images typed straight into templates | Fields, blocks, Customizer, menus (§6.4, §12.3) |
+| `<div class="nav-toggle">` with an SVG as the menu toggle | `<button type="button" aria-expanded aria-controls>` with an accessible name (§13.3) |
+| Custom dropdown built from `<li name value>` with a read-only input | Native `<select>` with a `<label>` (§13.4) |
+| Menu walker emitting `<div>` items inside `<ul>`, submenus that open on hover only | `<li>` items, plus a `<button aria-expanded>` toggle for each submenu (§13.3) |
+| `alt` set to the post title on a card whose title is already text | `alt=""` (decorative); one link, on the heading (§13.5) |
+| Autoplaying carousel and AOS animations with no reduced-motion handling | Pause control; animations disabled under `prefers-reduced-motion` (§13.7) |
+| `outline: none` / Tailwind `outline-none` with no focus replacement | `:focus-visible` ring (§13.2) |
 
 ---
 
@@ -1185,7 +2113,7 @@ These patterns appeared in the source theme. Never write them, and replace them 
 
 Run this before reporting any task as done. Report each failed item with the command output.
 
-1. **Lint:** `php -l` on every changed PHP file. If the project has `phpcs.xml.dist`, run `vendor/bin/phpcs` on changed files. Exclude `WordPress.Files.FileName` for `app/`, because PSR-4 file names are intentional.
+1. **Lint:** run `php -l` on every changed PHP file. Run `vendor/bin/phpcs` (WPCS 3, §3.4) on the changed files and fix every error. Use `vendor/bin/phpcbf` for auto-fixable formatting. If the theme has no WPCS setup yet, say so in your report instead of adding tooling unasked.
 2. **Structure:** new code sits in the §3.1 location, the class is registered in its `Init.php`, the file starts with `defined( 'ABSPATH' ) || exit;`, and every global symbol is prefixed.
 3. **Escaping:** grep the diff for `echo`, `print`, `<?=` and `printf`. Every dynamic value is escaped for its context, and no translation function receives a variable.
 4. **Input:** every superglobal read uses `wp_unslash()` plus a sanitizer, enums are allowlisted, and numbers are clamped. No `-1` or unbounded value comes from a request.
@@ -1196,5 +2124,574 @@ Run this before reporting any task as done. Report each failed item with the com
 9. **Images:** media is output through `wp_get_attachment_image()` with registered sizes, and the hero has `fetchpriority="high"` without lazy-loading.
 10. **Resilience:** with `WP_DEBUG` and `WP_DEBUG_LOG` on, load each affected template. `debug.log` gets no new notices, including the 6.7 early-translation notice. Deactivate ACF briefly, if used: there are no fatals.
 11. **Endpoints:** call each new route with a valid request (200), an out-of-range or invalid parameter (400), and, for protected routes, no auth (401 or 403).
+11a. **Editability:** no visible text, link or image is hard-coded. Every button has an editable label and URL, empty fields hide their element or section, and field groups use template or type location rules.
+11b. **Accessibility:** run the §13.9 checks. Report any check you couldn't run as "Not verified".
 12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate.
-13. **Report:** list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run.
+13. **Report:** list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). In block mode, also run §12.8. Include the second-model review outcome (§11.1).
+
+14. **Second-model review:** done where §11.1 requires it, with confirmed findings fixed and items 1–11 re-run afterwards.
+
+### 11.1 Independent review by a second model
+
+The model that wrote the code is the worst-placed to spot its own blind spots. Before reporting a risky change as done, have a **different model** review it. Give that model the code and the rules, but not your conclusions.
+
+**When it is required:**
+
+| Change | Second-model review |
+|---|---|
+| New theme; converting a whole `frontend/` site | **Required** |
+| Any REST route, AJAX or admin-post handler, form, nonce or capability code, `$wpdb` query, file or upload handling, cookie, redirect | **Required** |
+| A custom block with `render.php`, a new field group feeding templates, a Customizer field set | **Required** |
+| A new page template or post type with no endpoints | Recommended |
+| Copy, CSS-only or config-only changes | Skip |
+
+The user can waive the review for a task. Record that in your report.
+
+**How to get a second model, in order of preference:**
+1. **A subagent on a different model inside your own client.** For example, in Claude Code, start a subagent with a different model from the one you are running (if you are Opus, use Sonnet, and the other way round). Give it the review brief below and nothing else from your session.
+2. **Another model the user already has**, such as a different model chosen in Antigravity's or Cursor's model selector, or another agent's command-line tool. Sending code to a different provider shares it with an external service, so **ask the user before you do it**, every time.
+3. **No second model is available:** don't fake the review. Tell the user it was skipped, and give them the brief below filled in with the changed files, ready to paste into another model.
+
+**Review brief.** Send it exactly like this, with the placeholders filled in:
+
+```text
+You are reviewing a change to a WordPress {classic|block} theme. You did not write it.
+Theme slug/prefix: {acme}. Text domain: {acme}. Targets WordPress 6.7+, PHP 7.4+.
+
+Changed files: {list}. Diff: {output of `git diff {base}`; if not a git repo, the full changed files}.
+
+Check ONLY for real defects against these rules:
+1. Output: every dynamic value escaped late for its context (esc_html, esc_attr, esc_url, wp_kses_post, wp_json_encode for JS). No translation function called on a variable. No `echo` missing before esc_*.
+2. Input: wp_unslash + type-specific sanitizer on every superglobal; enums allowlisted; numbers clamped; no request-controlled -1 or unbounded per_page.
+3. Authorization: every state change has a nonce AND current_user_can(); every REST route has a real permission_callback and typed args; no state change on GET.
+4. SQL: only $wpdb->prepare() with placeholders; esc_like for LIKE; nothing interpolated from input.
+5. Performance: no page-data queries in header/footer/constructors; bounded queries; no wp_get_post_terms() in loops; no DB writes on front-end GET; assets enqueued only where used; images via wp_get_attachment_image().
+6. Editability: no visible text, link or image hard-coded in templates, patterns or render.php; every button has an editable label and URL; field groups located by template/type, not page ID.
+7. Structure: prefixed globals; classes register hooks only in hooks(); no fatal if ACF or vendor/ is missing; block markup valid (block mode); docblocks present; no comments that restate code, banners or commented-out code.
+8. Accessibility (WCAG 2.2 AA): native button/link/form elements; every control has a visible label or accessible name; visible :focus-visible styles, no outline removal; keyboard support with Escape and focus return for menus and dialogs; alt text by purpose; live region for AJAX results; reduced-motion guards; no maximum-scale in the viewport meta.
+
+For each finding give: file:line, severity (blocker | should-fix | nit), the rule number, a concrete failure scenario (input or state -> wrong result), and the fix.
+Do not summarize the change, do not praise, do not report style preferences that the rules above do not cover.
+If you find nothing, answer exactly: No findings.
+```
+
+**After the review:**
+1. **Verify each finding yourself** against the code, by reading it, running it, or reproducing the failure scenario. Reviewers can be wrong with confidence.
+2. **Fix every confirmed blocker and should-fix.** Fix nits if they are cheap.
+3. **Re-run checklist items 1–11** on the fixed code.
+4. **Report** which model reviewed, each finding with its outcome (fixed / rejected, with the reason / deferred), and anything still open. If the project keeps a `docs/reviews/` folder, also save the review there as `docs/reviews/{YYYY-MM-DD}-{topic}.md`.
+
+Never mark a required review as passed without one actually happening, and never drop a finding from the report because you disagree with it. List it as rejected and say why.
+
+---
+
+## 12. Block theme mode (Gutenberg / Full Site Editing)
+
+Use this section when §0.1 says **block**. The PHP architecture (§4, §5.1–§5.7), security (§7), performance (§8) and checklist (§11) still apply. Templates, menus, global settings and editable content work differently, as follows.
+
+### 12.1 Folder structure
+
+```
+acme/
+├── style.css                    # Theme header (§3.3). Not auto-loaded on the front end in block themes.
+├── theme.json                   # Settings and styles: palette, fonts, spacing, layout, custom templates
+├── functions.php                # Same bootstrap as §4
+├── templates/
+│   ├── index.html               # Required: makes this a block theme
+│   ├── front-page.html  page.html  single.html  archive.html  search.html  404.html
+│   ├── page-{name}.html         # Custom page templates, declared in theme.json "customTemplates"
+│   └── single-{post-type}.html  archive-{post-type}.html
+├── parts/
+│   ├── header.html              # Template parts (declared in theme.json "templateParts")
+│   └── footer.html
+├── patterns/
+│   └── {name}.php               # Block patterns, slug acme/{name}
+├── styles/                      # Optional style variations (*.json)
+├── blocks/
+│   └── {name}/                  # Custom blocks: block.json, render.php, style.css (§12.4)
+├── app/
+│   ├── Core/                    # Core.php, Assets.php (no AdminCustomizer, Menus or MenuWalker)
+│   ├── Blocks/                  # Init.php + Registrar.php: registers blocks/*, block styles, bindings
+│   ├── Pages/  PostTypes/  Classes/  Traits/  Helpers/
+├── acf-json/                    # Only with ACF blocks or post-type fields
+├── assets/  fonts/ images/ scripts/ vendor/
+├── frontend/                    # Static design HTML (reference only)
+└── composer.json  package.json  phpcs.xml.dist
+```
+
+Block themes don't use `header.php`, `footer.php`, `template-parts/`, `_partials/`, the Customizer, or `register_nav_menus()`.
+
+`Core::setup()` keeps `load_theme_textdomain()` and `add_image_size()`. Don't re-add supports that core turns on automatically for block themes (post thumbnails, responsive embeds, editor styles, HTML5, feed links). If `style.css` contains CSS, enqueue it in `Core\Assets` and call `add_editor_style( 'style.css' )`.
+
+### 12.2 `theme.json`: the design system
+
+Move the design's colours, fonts, spacing and widths out of CSS and into `theme.json` presets. Editors then pick from the brand palette instead of free values, and core generates the CSS.
+
+```json
+{
+	"$schema": "https://schemas.wp.org/trunk/theme.json",
+	"version": 3,
+	"settings": {
+		"appearanceTools": true,
+		"layout": { "contentSize": "760px", "wideSize": "1200px" },
+		"color": {
+			"defaultPalette": false,
+			"defaultGradients": false,
+			"palette": [
+				{ "slug": "primary", "color": "#1e3a8a", "name": "Primary" },
+				{ "slug": "base", "color": "#ffffff", "name": "Base" },
+				{ "slug": "contrast", "color": "#101828", "name": "Contrast" }
+			]
+		},
+		"typography": {
+			"fontFamilies": [
+				{
+					"name": "Roboto",
+					"slug": "body",
+					"fontFamily": "Roboto, sans-serif",
+					"fontFace": [
+						{ "fontFamily": "Roboto", "fontWeight": "100 900", "fontStyle": "normal", "fontDisplay": "swap", "src": [ "file:./assets/fonts/roboto-variable.woff2" ] }
+					]
+				}
+			]
+		}
+	},
+	"styles": {
+		"color": { "background": "var(--wp--preset--color--base)", "text": "var(--wp--preset--color--contrast)" },
+		"typography": { "fontFamily": "var(--wp--preset--font-family--body)" },
+		"elements": {
+			"button": { "color": { "background": "var(--wp--preset--color--primary)", "text": "var(--wp--preset--color--base)" } }
+		}
+	},
+	"templateParts": [
+		{ "name": "header", "title": "Header", "area": "header" },
+		{ "name": "footer", "title": "Footer", "area": "footer" }
+	],
+	"customTemplates": [
+		{ "name": "page-event", "title": "Event Page", "postTypes": [ "page" ] }
+	]
+}
+```
+
+Fonts are self-hosted through `fontFace` (§8.6). Never `@import` a font CDN.
+
+### 12.3 Editability in block themes
+
+Content is editable when it is a **block**. Choose, in this order:
+
+1. **Core blocks** (Heading, Paragraph, Buttons/Button, Image, Cover, Columns, Group, Media & Text, Social Links, Site Logo, Navigation, Query Loop) for anything static. Editors edit text in place. A Button block gives its **label** inline and its **link** (URL, open in new tab) in the link popover. Images are replaced from the media library.
+2. **Patterns** (`patterns/*.php`) to deliver the design's sections as ready-made groups of core blocks. They are fully editable once inserted.
+3. **Block bindings** to show post-type fields (event date, location) inside core blocks, without a custom block (§12.4).
+4. **Custom blocks** (`blocks/{name}`) only for what core blocks can't do: live data, filters, complex components. Every visible string, link and image in a custom block is an attribute, a field (ACF block) or inner blocks. Its `render.php` never hard-codes content.
+
+Page content lives in the **page itself** (`core/post-content`), not baked into the template. Offer a section pattern as a starter for new pages with `Block Types: core/post-content` and `Post Types: page`.
+
+**Pattern file:**
+
+```php
+<?php
+/**
+ * Title: Home hero
+ * Slug: acme/home-hero
+ * Categories: banner
+ * Block Types: core/post-content
+ * Post Types: page
+ * Description: Heading, text and a button on a dark background.
+ */
+?>
+<!-- wp:group {"align":"full","backgroundColor":"primary","textColor":"base","layout":{"type":"constrained"}} -->
+<div class="wp-block-group alignfull has-base-color has-primary-background-color has-text-color has-background">
+<!-- wp:heading {"level":1} -->
+<h1 class="wp-block-heading"><?php echo esc_html_x( 'Welcome to the alumni network', 'Hero heading', 'acme' ); ?></h1>
+<!-- /wp:heading -->
+<!-- wp:paragraph -->
+<p><?php echo esc_html_x( 'Connect, grow and give back.', 'Hero text', 'acme' ); ?></p>
+<!-- /wp:paragraph -->
+<!-- wp:buttons -->
+<div class="wp-block-buttons"><!-- wp:button -->
+<div class="wp-block-button"><a class="wp-block-button__link wp-element-button" href="<?php echo esc_url( home_url( '/membership/' ) ); ?>"><?php echo esc_html_x( 'Join the network', 'Hero button', 'acme' ); ?></a></div>
+<!-- /wp:button --></div>
+<!-- /wp:buttons -->
+</div>
+<!-- /wp:group -->
+```
+
+**MUST:**
+- Block markup must exactly match what each block saves, or the editor shows "This block contains unexpected or invalid content". Build complex sections in the editor, copy them from the **Code editor**, then swap in the translation and escaping calls. After writing a pattern or template, open it in the editor and confirm there are no validation warnings.
+- Wrap every string in patterns in `esc_html__()`, `esc_html_x()` or `esc_attr__()`. Build URLs with `esc_url( home_url( … ) )`, and theme images with `esc_url( get_theme_file_uri( 'assets/images/…' ) )`.
+- Templates and parts contain structure: `core/template-part`, `core/post-content`, `core/query`, and pattern references. They don't contain page copy.
+
+### 12.4 Custom blocks: `app/Blocks/` and `blocks/{name}/`
+
+Register every block from its `block.json` in one registrar:
+
+```php
+<?php
+namespace Acme\Blocks;
+
+use Acme\Traits\Singleton;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Registers the theme's blocks from their block.json files.
+ */
+final class Registrar {
+	use Singleton;
+
+	/**
+	 * Folder names under blocks/. An explicit list avoids a filesystem scan per request.
+	 */
+	private const BLOCKS = array( 'cta', 'event-list' );
+
+	/**
+	 * Register hooks.
+	 */
+	protected function hooks() {
+		add_action( 'init', array( $this, 'register' ) );
+	}
+
+	/**
+	 * Register every block listed in BLOCKS.
+	 */
+	public function register() {
+		foreach ( self::BLOCKS as $block ) {
+			register_block_type( ACME_DIR . '/blocks/' . $block );
+		}
+	}
+}
+```
+
+Add `Registrar::class` to `app/Blocks/Init.php`, and call `Acme\Blocks\Init::init();` in `functions.php`.
+
+**Option A: ACF block (no JavaScript build; fields in the block sidebar).** Use it when the theme already uses ACF PRO. Editors fill in inputs such as a Text field, an Image, and a Link for each button.
+
+`blocks/cta/block.json`:
+
+```json
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "acme/cta",
+	"title": "Call to action",
+	"description": "Heading, text, image and a button.",
+	"category": "design",
+	"icon": "megaphone",
+	"textdomain": "acme",
+	"acf": { "mode": "preview", "renderTemplate": "render.php" },
+	"supports": { "align": [ "wide", "full" ], "anchor": true, "html": false },
+	"style": "file:./style.css"
+}
+```
+
+Older ACF PRO versions only accept `"apiVersion": 2`. Check the installed version.
+
+Create the field group in `acf-json/` with location `block == acme/cta` (§6.5): fields `heading` (text), `text` (textarea), `image` (image ID) and `button` (link).
+
+`blocks/cta/render.php`:
+
+```php
+<?php
+/**
+ * Call-to-action block. ACF provides $block, $content, $is_preview and $post_id.
+ *
+ * @package Acme
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$acme_heading = (string) acme_field( 'heading', false, '' );
+$acme_button  = acme_field( 'button' ) ?: array();
+
+if ( ! $acme_heading && ! $acme_button ) {
+	if ( $is_preview ) {
+		echo '<p>' . esc_html__( 'Fill in the call to action in the block settings.', 'acme' ) . '</p>';
+	}
+	return;
+}
+
+$acme_classes = array( 'acme-cta' );
+if ( ! empty( $block['className'] ) ) {
+	$acme_classes[] = $block['className'];
+}
+if ( ! empty( $block['align'] ) ) {
+	$acme_classes[] = 'align' . $block['align'];
+}
+?>
+<section class="<?php echo esc_attr( implode( ' ', $acme_classes ) ); ?>"<?php echo ! empty( $block['anchor'] ) ? ' id="' . esc_attr( $block['anchor'] ) . '"' : ''; ?>>
+	<?php echo wp_get_attachment_image( (int) acme_field( 'image', false, 0 ), 'acme-card' ); ?>
+	<h2 class="acme-cta__title"><?php echo esc_html( $acme_heading ); ?></h2>
+	<p class="acme-cta__text"><?php echo nl2br( esc_html( (string) acme_field( 'text', false, '' ) ) ); ?></p>
+	<?php acme_the_link( $acme_button, 'wp-element-button acme-cta__button' ); ?>
+</section>
+```
+
+**Option B: native block (`@wordpress/scripts` build).** Use it for interactive or editor-rich blocks:
+- Source lives in `src/blocks/{name}/` (`block.json`, `edit.js`, `index.js`, `render.php`, `view.js`) and is built to `build/blocks/{name}/` with `wp-scripts build`. Register from `build/blocks/`.
+- Make the block dynamic: set `"render": "file:./render.php"` in `block.json`, and make `save` return `null`, or `<InnerBlocks.Content />` when it has inner blocks.
+- Put editable text and buttons in `InnerBlocks` with a `template` of core Heading, Paragraph and Buttons blocks. That way they stay editable in place. Use attributes only for settings (status, count, layout).
+- In `render.php`, core provides `$attributes`, `$content` and `$block`. Output the wrapper with `get_block_wrapper_attributes()`, and pass data through the owning `Pages\` or `PostTypes\` class getters (§5.6).
+- Front-end behaviour goes in `"viewScriptModule": "file:./view.js"`. For interactive filters, prefer the Interactivity API (`data-wp-interactive` directives) over hand-rolled DOM code.
+
+**Block rules (both options, MUST):**
+- Treat block attributes and fields as untrusted input. Contributors can write them. Validate and clamp them in PHP (§7.2), as `Events::get_events()` already does.
+- Escape everything in `render.php` exactly as in templates (§7.1).
+- Load block assets only through `block.json` (`style`, `viewScriptModule`). Core then loads them only on pages that contain the block. Never enqueue a block's assets globally.
+
+**Block bindings for post-type fields.** Register the meta with REST access (hook `register_meta()` to `init` in `PostTypes\Event::hooks()`), then bind a core block to it:
+
+```php
+<?php
+/**
+ * Expose event_location to REST and block bindings.
+ */
+public function register_meta() {
+	register_post_meta(
+		self::POST_TYPE,
+		'event_location',
+		array(
+			'type'              => 'string',
+			'single'            => true,
+			'show_in_rest'      => true,
+			'sanitize_callback' => 'sanitize_text_field',
+			'auth_callback'     => static function ( $allowed, $meta_key, $post_id ) {
+				return current_user_can( 'edit_post', $post_id );
+			},
+		)
+	);
+}
+```
+
+```html
+<!-- wp:paragraph {"metadata":{"bindings":{"content":{"source":"core/post-meta","args":{"key":"event_location"}}}}} -->
+<p></p>
+<!-- /wp:paragraph -->
+```
+
+### 12.5 From `frontend/` HTML to a block theme
+
+1. Inventory the sections as in §6.4 step 1.
+2. **Design tokens.** Put colours, fonts, font sizes, spacing and content widths from the design's CSS into `theme.json` (§12.2).
+3. **Chrome.** The header and footer become `parts/header.html` and `parts/footer.html`. Use Site Logo, Navigation and Social Links blocks, with contact details as Paragraph blocks.
+4. **Sections.** Each static section becomes a pattern of core blocks (§12.3). Sections with live data or complex behaviour become a custom block (§12.4). Repeated cards become Columns, or a Query Loop when the cards are posts.
+5. **Templates.** `templates/front-page.html` or `page-{name}.html` holds the header part, `core/post-content` (and any query blocks) and the footer part. Starter patterns provide the page's sections.
+6. **Styling.** Match the design with `theme.json` and block supports first. Add per-block CSS with `wp_enqueue_block_style( 'core/{block}', array( 'handle' => 'acme-{block}', 'src' => …, 'path' => … ) )`, which loads only when that block is on the page. For anything left over, use a custom class name on the block.
+7. **Audit:** no copy, links or images live in `render.php` or templates. Everything is in blocks, patterns or fields.
+
+### 12.6 Menus and site-wide settings in block themes
+
+| Classic | Block equivalent | Edited in |
+|---|---|---|
+| `register_nav_menus()` + `wp_nav_menu()` | `<!-- wp:navigation {"overlayMenu":"mobile"} /-->` in `parts/header.html` | Appearance → Editor → Navigation |
+| Customizer logos | Site Logo block | Header template part |
+| Customizer contact and social settings | Paragraph and Social Links blocks in `parts/footer.html` | Appearance → Editor → Patterns → Template parts |
+| Customizer colours and fonts | `theme.json` presets and Styles | Appearance → Editor → Styles |
+
+Don't build Customizer settings in a block theme.
+
+### 12.7 Tell the user (block mode)
+
+> 1. **Activate the theme** in **Appearance → Themes**.
+> 2. **Edit the header, footer and menu** in **Appearance → Editor**:
+>    - **Navigation:** add, remove and reorder links.
+>    - **Patterns → Template parts:** header and footer text, logo, social links.
+> 3. **Build a page:** in **Pages → Add New**, pick the matching starter pattern (for example "Home hero"). Then click any text or button to edit it. The button's link is in the toolbar's link icon.
+> 4. **Change colours and fonts** in **Appearance → Editor → Styles**.
+> 5. **After a theme update:** templates you've edited in the Site Editor are saved in the database and override the theme's files. To get the updated version from the theme, open the template and choose **Reset** (this discards your edits to it).
+
+### 12.8 Block-mode checklist additions
+
+1. `templates/index.html` exists, `theme.json` is valid against its schema, and every custom template and part is declared in it.
+2. Every pattern, template and part opens in the editor with no block validation warnings.
+3. Every visible string in patterns goes through `esc_html__()` or `esc_html_x()`. `render.php` files escape all output and hard-code no content.
+4. Block assets load only on pages that contain the block (check page source on a page with the block and one without).
+5. Custom blocks re-validate their attributes in PHP, and post meta used by bindings has `sanitize_callback` and `auth_callback`.
+6. The report includes the §12.7 steps. If templates on an existing site changed, it also mentions **Reset** for any templates the site has customized.
+
+---
+
+## 13. Accessibility (WCAG 2.2 AA)
+
+Accessibility applies to both modes and to every template, partial, block, menu, form and script. The target is **WCAG 2.2 Level AA**.
+
+When a rule below cites a criterion number, a failure is a defect. Conventions without a number (one `<h1>`, 44 px targets, new-tab notices) are strong recommendations.
+
+Two principles decide unclear cases:
+- **Use the native HTML element** rather than rebuilding it.
+- **Remove ARIA** rather than add it. Use ARIA only when no native element can do the job.
+
+### 13.1 Page structure (`header.php`, `footer.php`, block templates)
+
+- `<html <?php language_attributes(); ?>>`, plus `wp_body_open()` right after `<body>`.
+- A **skip link is the first focusable element**: `<a class="skip-link screen-reader-text" href="#primary"><?php esc_html_e( 'Skip to content', 'acme' ); ?></a>`. It targets the single `<main id="primary">`. Block themes get the skip link from core when the template has a `main` element (Group block with `tagName: main`).
+- Landmarks:
+  - one `<header>`, one visible `<main>` and one `<footer>`;
+  - every `<nav>` has an accessible name (`container_aria_label` in `wp_nav_menu()`, or `aria-label` on the Navigation block) when there is more than one.
+- **Headings:**
+  - Headings describe their sections and form an outline: one `<h1>` per page, with no skipped levels as a recommendation.
+  - Editors control a heading's **text**. The template fixes its **level** by position, never by visual size. Size comes from CSS classes.
+- Classic themes **must** style `.screen-reader-text` (core and the skip link rely on it):
+
+```css
+.screen-reader-text {
+	border: 0;
+	clip-path: inset(50%);
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	padding: 0;
+	position: absolute !important;
+	width: 1px;
+	word-wrap: normal !important;
+}
+.screen-reader-text:focus {
+	background: #fff;
+	clip-path: none;
+	color: #000;
+	display: block;
+	height: auto;
+	left: 5px;
+	padding: 15px 23px 14px;
+	top: 5px;
+	width: auto;
+	z-index: 100000;
+}
+```
+
+### 13.2 Focus, contrast and zoom
+
+- Style `:focus-visible`. Never use `outline: none` (or Tailwind's `outline-none`) without a replacement ring. The ring needs 3:1 contrast against every colour next to it (1.4.11).
+- Sticky headers must never cover the focused element (2.4.11). Set `html { scroll-padding-top: <header height>; }`.
+- **Contrast:**
+  - text needs 4.5:1, and large text (24 px, or 18.67 px bold) needs 3:1 (1.4.3);
+  - component boundaries and meaningful icons need 3:1 (1.4.11);
+  - check the design's colour pairs, including every pair in the `theme.json` palette (block mode) and hover and focus states;
+  - when a pair fails, report it rather than silently changing brand colours.
+- Colour is never the only cue (1.4.1). Underline links inside body text, and pair status colours with text or an icon.
+- **Zoom:**
+  - never use `maximum-scale=1` or `user-scalable=no` in the viewport meta; use `<meta name="viewport" content="width=device-width, initial-scale=1">`;
+  - text survives 200% resize (1.4.4), and pages reflow at 320 px wide without horizontal scrolling (1.4.10);
+  - give text containers `min-height`, not a fixed `height`.
+
+### 13.3 Menus, toggles and dialogs
+
+- Use **buttons for actions and links for navigation.** A menu toggle, accordion, tab or filter opener is a `<button type="button">`, never a `<div>` or `<span>` with a click handler. Icon-only buttons get an accessible name, and the SVG inside gets `aria-hidden="true" focusable="false"`.
+- **Custom walkers:**
+  - output valid `<ul>`/`<li>` structure, and keep the `aria-current="page"` that core puts on the current item's link;
+  - give each parent item a **submenu toggle button** with `aria-expanded` and `aria-controls`, so submenus open by keyboard and click, not only on hover;
+  - Escape closes the open submenu and returns focus to its toggle.
+- **The mobile menu** works like a dialog:
+  - the toggle has `aria-expanded` and `aria-controls`;
+  - on open, focus moves into the menu, the rest of the page gets `inert`, and Escape closes it;
+  - on close, focus returns to the toggle.
+- **Modals** use `<dialog>` with `showModal()`, which handles the inert background and Escape. Move focus in on open and back to the trigger on close.
+- **Keyboard:**
+  - use only `tabindex="0"` and `tabindex="-1"`, never positive values;
+  - composite widgets (tabs, carousels with dots) follow the ARIA APG key maps.
+
+```html
+<button type="button" class="nav-toggle" aria-expanded="false" aria-controls="site-menu">
+	<svg aria-hidden="true" focusable="false" width="24" height="24">…</svg>
+	<span class="screen-reader-text"><?php esc_html_e( 'Menu', 'acme' ); ?></span>
+</button>
+```
+
+```js
+const toggle = document.querySelector( '.nav-toggle' );
+const menu = document.getElementById( toggle.getAttribute( 'aria-controls' ) );
+const main = document.getElementById( 'primary' );
+
+function setOpen( open ) {
+	toggle.setAttribute( 'aria-expanded', String( open ) );
+	menu.hidden = ! open;
+	main.inert = open;
+	( open ? menu.querySelector( 'a, button' ) : toggle )?.focus();
+}
+
+toggle.addEventListener( 'click', () => setOpen( toggle.getAttribute( 'aria-expanded' ) !== 'true' ) );
+document.addEventListener( 'keydown', ( event ) => {
+	if ( event.key === 'Escape' && toggle.getAttribute( 'aria-expanded' ) === 'true' ) {
+		setOpen( false );
+	}
+} );
+```
+
+### 13.4 Forms and filters
+
+- **Every control has a `<label>`:**
+  - use a `<label for>` or a wrapping `<label>`; a placeholder is never a label;
+  - when the design shows no label, keep a real one with the `screen-reader-text` class;
+  - label text comes from a translatable string, or a field when editors control it.
+- **Use native controls.** A filter dropdown is a `<select>`, not a styled list of `<li>` elements. A search box is `<input type="search">` inside `<form role="search">` with a submit button.
+- Give fields about the user a valid `autocomplete` token (`name`, `email`, `tel`), the right `type` and `inputmode`, and a descriptive `name`. Never block paste.
+- **Errors:**
+  - validate on submit, and keep the submit button enabled;
+  - mark failing fields `aria-invalid="true"`, point `aria-describedby` at the inline error text, and move focus to the first invalid field;
+  - form plugins loaded by shortcode count too. Check their output.
+- **AJAX results** (filters, load more, pagination without reload):
+  - render an **empty** `<p class="screen-reader-text" role="status"></p>` in the template, and update its text after each request ("12 events found");
+  - don't move focus on filter changes. For "load more", move focus to the first new item;
+  - never replace the control the user is on.
+
+```html
+<p class="screen-reader-text" role="status" data-results-status></p>
+```
+
+```js
+document.querySelector( '[data-results-status]' ).textContent =
+	data.total === 1 ? '1 event found' : `${ data.total } events found`;
+```
+
+The JavaScript strings come from localized data (`wp_add_inline_script` / script-module data, built with `_n()` in PHP), not hard-coded English.
+
+### 13.5 Images, media and links
+
+- **Alt text depends on the image's purpose:**
+  - **Decorative,** or the same information is already in nearby text (card thumbnails next to a title, hero backgrounds): `alt=""`.
+  - **Informative:** describe what it means. `wp_get_attachment_image()` uses the alt text from the media library. Field instructions and the user steps tell editors to fill it in.
+  - **Functional** (a linked logo, an image button): describe the destination or action. A logo linked home uses the site name.
+- **Inline SVG:** decorative SVGs get `aria-hidden="true" focusable="false"`. Meaningful SVGs get `role="img"` and a `<title>`.
+- **Video and embeds:** iframes get a `title`. Video doesn't autoplay with sound, and captions come from the source.
+- **Links:**
+  - link text makes sense out of context: no bare "Read more" (add the post title in `screen-reader-text`), and no `href="#"`;
+  - a card has **one** link, usually on its heading. Make the whole card clickable with CSS (a stretched `::after`), not by wrapping it in an `<a>`;
+  - links that open a new tab say so: `acme_the_link()` adds "(opens in a new tab)" for screen readers;
+  - social icon links have text names.
+
+### 13.6 Hit areas
+
+- Targets are at least **24×24 CSS px**, or meet the 2.5.8 spacing exception. Aim for 44×44 px on touch where the design allows. Extend small icons with padding or a pseudo-element, and don't let extended areas overlap.
+- Anything done by dragging (sliders, reordering) also has a single-pointer alternative, such as buttons (2.5.7).
+
+### 13.7 Motion and auto-playing content
+
+- Put movement, scaling and parallax inside `@media (prefers-reduced-motion: no-preference)`. Opacity fades and instant state changes may stay outside it.
+- **Scroll animation libraries** respect the setting, for example `AOS.init( { once: true, disable: () => window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches } )`.
+- **Carousels and sliders:**
+  - anything moving for more than 5 seconds has a visible **pause** button (2.2.2);
+  - autoplay stops on hover and on focus, and never runs under reduced motion;
+  - slide controls are buttons with names ("Slide 2 of 4"), and the current slide has `aria-current="true"`.
+
+### 13.8 Block themes and custom blocks
+
+- **Core blocks:** prefer them, because their markup is accessible by default. Keep heading levels in order inside patterns. Give Image blocks real alt text, or `alt=""` with a reason. Keep `main` on the content Group.
+- **Buttons:** the core Button block is a link. Use it for navigation only. Actions inside custom blocks are `<button>` elements.
+- **Custom blocks** follow §13.1–§13.7 in `render.php` and `view.js`. Interactive blocks expose state with `aria-expanded`, `aria-pressed` or `aria-selected`, and support the keyboard.
+- **Navigation block:** set an accessible name when there is more than one on the page, and keep the overlay menu's built-in focus handling. Don't override it with custom scripts.
+
+### 13.9 Accessibility checks before finishing
+
+**Without a browser, from the code:**
+- every interactive element has an accessible name, and every `<img>` has an `alt` attribute;
+- no `<div>`/`<span>` click handlers, no positive `tabindex`, no `outline: none` without a replacement, no `maximum-scale` or `user-scalable=no`;
+- every form control has a bound label, and AJAX results have an empty live region rendered up front;
+- animations and autoplay are guarded by `prefers-reduced-motion`;
+- `aria-hidden` is never on, or around, a focusable element.
+
+**With a browser** (if one is available):
+1. Tab through each changed page. Check that the skip link comes first, every stop has a visible focus ring, the order is logical, and menus and dialogs open, close with Escape and return focus.
+2. Check computed names and roles in the accessibility tree.
+3. Zoom to 200%, and narrow the window to 320 px wide.
+4. Run an automated audit (the browser's built-in accessibility check or axe).
+
+Report every check you couldn't run as **Not verified**. Report contrast failures as colour pairs with the criterion they miss.

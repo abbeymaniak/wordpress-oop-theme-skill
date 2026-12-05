@@ -1,6 +1,6 @@
 # WordPress OOP Theme: Agent Skill
 
-An Agent Skill that teaches an AI coding agent to build and extend **classic WordPress themes** with a namespaced, class-per-responsibility architecture. The skill enforces stronger security and performance rules than typical theme code.
+An Agent Skill that teaches an AI coding agent to build and extend WordPress themes, either **classic** (PHP templates) or **block-based** (Gutenberg / Full Site Editing), on a namespaced, class-per-responsibility architecture. It turns your designer's static HTML into templates where every text, button, link and image is editable, and it enforces stronger security and performance rules than typical theme code.
 
 It follows the open Agent Skills format, so it works with any agent that supports it: Claude Code, Google Antigravity, Cursor, Codex, Gemini CLI, GitHub Copilot, Windsurf, OpenCode, Cline, Roo Code, Kiro, and many more. The whole skill is one file, [`skills/wordpress-oop-theme/SKILL.md`](skills/wordpress-oop-theme/SKILL.md), which the agent loads and follows without further guidance.
 
@@ -8,8 +8,16 @@ It follows the open Agent Skills format, so it works with any agent that support
 
 When an agent works on a WordPress theme, the skill gives it:
 
+- **A first question: classic or block theme?** For a new theme, the agent asks you which type you want and explains the difference in plain terms. For an existing theme, it detects the type from the files.
+- **HTML-to-WordPress conversion with everything editable.** Put the design's static HTML in the theme's `frontend/` folder, and the agent converts it page by page:
+  - **Classic:** every heading, paragraph, image and repeatable card becomes an ACF field. Every button gets a **label input and a link input** (ACF Link field). Field groups are saved as `acf-json`.
+  - **Block:** sections become patterns of core blocks that editors edit in place. Custom blocks (ACF blocks or native) handle live data, and design colours and fonts go into `theme.json`.
+  - **Either way,** the agent gives you a field inventory and the admin steps to fill everything in.
 - **An exact folder layout.** `app/Core`, `app/Pages`, `app/PostTypes`, `app/Classes` (each with an `Init.php` registry), `app/Traits`, `app/Helpers`, `template-parts/`, `_partials/`, `inc/`, `acf-json/`, and `assets/{dist,scripts,images,fonts,vendor}`.
 - **One class pattern.** A shared `Singleton` trait, PSR-4 autoloading through Composer with a fallback when `vendor/` is missing, constructors that only register hooks, and data getters that return raw data for templates to escape.
+- **A Customizer pattern.** One `Core\AdminCustomizer` class with a theme panel, sections and fields defined as data. Every setting is sanitized according to its control type, defaults live in one place, images are stored as attachment IDs, extra logos go in Site Identity, and live preview uses selective refresh. Templates read values through an `acme_mod()` helper.
+- **Navigation menus.** Menu locations are registered in a `Core\Menus` class and rendered from one partial. The skill explains what the theme does in code and what the site owner does in **Appearance → Menus**, with three opt-in ways to create menus automatically (starter content, a safe one-time setup on theme activation, WP-CLI). It also gives the admin steps the agent must pass on to you.
+- **WordPress Coding Standards.** A WPCS 3 + PHPCompatibilityWP `phpcs.xml.dist` set up for the theme's text domain, prefix, and minimum WordPress and PHP versions.
 - **Security rules:**
   - context-specific late escaping;
   - unslash → sanitize → allowlist for all input;
@@ -25,8 +33,20 @@ When an agent works on a WordPress theme, the skill gives it:
   - assets enqueued per page with `defer` and script modules;
   - responsive images through `wp_get_attachment_image()` with an LCP hero that is not lazy-loaded;
   - self-hosted, pinned fonts and libraries.
-- **Playbooks** for a new theme, a page template, a custom post type, an endpoint, a Customizer setting, and a refactor.
+- **Playbooks** for a new theme, a page template, a custom post type, an endpoint, a Customizer setting, converting a `frontend/` page, and a refactor.
+- **A full block-theme mode:** folder structure (`templates/`, `parts/`, `patterns/`, `blocks/`, `theme.json`), patterns, custom block registration, block bindings for post fields, the Navigation block, per-block asset loading, and block-validation checks.
 - **A table of weak patterns and their fixes**, plus a **pre-finish checklist** the agent runs before it reports a task as done.
+- **Accessibility (WCAG 2.2 AA):**
+  - skip link and landmarks;
+  - visible focus rings and contrast checks;
+  - keyboard-accessible menus and dialogs, with Escape and focus return;
+  - real buttons, labels and native form controls;
+  - alt text written for each image's purpose;
+  - screen-reader announcements for AJAX results;
+  - reduced-motion support for animations and carousels;
+  - a code-level and browser-level check before finishing.
+- **Clean code comments.** Short docblocks where WordPress Coding Standards require them, and inline comments only to explain *why*. No comments that just repeat the code.
+- **A second-model review.** For risky changes (new themes, full-site conversions, endpoints, forms, SQL, custom blocks), a **different AI model** reviews the code against the skill's rules before the task counts as done. The agent uses a subagent on another model, or another model you have (it asks you first before sending code to a different provider). If neither is available, it gives you a ready-to-paste review prompt. It checks each finding, fixes the real ones, and reports the outcome.
 
 It targets WordPress 6.7+ and PHP 7.4+. ACF is optional.
 
@@ -199,6 +219,8 @@ Use the wordpress-oop-theme skill to add an "Events" page template with filters 
 
 Example requests:
 
+- "Create a new theme from the HTML in `frontend/`." (The agent first asks whether it should be classic or block.)
+- "Convert `frontend/events.html` into the Events page, with every field editable."
 - "Scaffold a new classic theme called `acme` using the WordPress OOP theme skill."
 - "Add a `job` custom post type with an archive and a single template."
 - "Add a public REST endpoint that returns paginated events for the filter UI."
