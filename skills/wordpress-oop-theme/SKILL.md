@@ -108,7 +108,7 @@ Settle these before anything else. Everything after them depends on the answers.
 When this skill runs on a theme that already exists:
 
 **If `docs/scope.md` exists, continue it:**
-1. Read it, and check that the code still matches it: tasks marked done exist, and nothing big was added outside the scope.
+1. Read it, starting with its **Handoff** section (§0.3 step 9), and check that the code still matches it: tasks marked done exist, the branch and uncommitted files match `git status`, and nothing big was added outside the scope.
 2. Tell the user where things stand, for example: "6 of 9 tasks done. Next: T7, Careers page."
 3. Ask before starting the next unfinished task. If every task is done, ask what the next feature is, and add it as a task (§0.3) before building it.
 
@@ -208,6 +208,16 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 - **B:** A custom checkout in a companion plugin (§16.2, §18). Lighter, but you maintain the payment code.
 - **Asked:** 2026-12-05. **Answer:** waiting.
 
+## Handoff (read this first in a new session)
+- **Where we are:** T2 Homepage, in progress. Hero, intro, stats and partners are done; next is the News section.
+- **Branch:** feature/t2-homepage. Last commit: a1b2c3d. Uncommitted: app/Pages/Homepage.php, acf-json/group_home.json.
+- **Next step:** build the News section from `frontend/index.html` (the "Latest news" block), using the `news` post type from T1.
+- **Waiting on the user:** D1. Nothing else.
+- **Know before you start:**
+  - WP-CLI needs `WP_CLI_PHP=/Applications/XAMPP/xamppfiles/bin/php`, and MySQL must be running.
+  - The seed for this task is `docs/seed/t2-homepage.php`; run it again after adding fields.
+- **Not checked yet:** the browser accessibility check for T2.
+
 ## Goal
 One or two sentences: what the user asked for.
 
@@ -288,7 +298,8 @@ How to handle it:
    - the security findings and what was decided for each;
    - the **Progress** list from `docs/scope.md`, and any decisions still needed;
    - if the task added or changed post types, taxonomies, rewrite rules or shop pages: a reminder to **save permalinks twice** (§8.7);
-   - the next task's name.
+   - the next task's name;
+   - the context reset notice (step 9).
 
    Then ask two things in the same message: whether to commit this task (step 8), and whether to continue with the next one. If the user told you to run every task without stopping, go straight on, but still stop on any failure or open question.
 8. **Ask to commit, after every task.** Never commit without asking. Offer:
@@ -318,8 +329,36 @@ How to handle it:
    - **Push** only when the user chose **Commit and push**, and only the task's branch: `git push -u origin feature/t3-events-page` the first time. Never force-push. If the push fails, report the error. Don't retry with other options.
    - Write the branch and commit hash into the task's **Commit** line in `docs/scope.md`.
    - **"Run every task" mode:** at the start, ask once whether to commit after each task, push too, or leave committing to the user. Follow that answer without asking again.
+9. **Write the handoff, then tell the user to reset the context.** A long conversation costs more tokens on every message, and an agent working from a crowded context starts mixing up files, decisions and old code, and makes things up. Everything the next task needs lives in `docs/scope.md`, so a fresh context loses nothing.
 
-**Resuming:** in a new session, read `docs/scope.md` first, show the user the **Progress** list and any decisions needed, and continue from the task marked `in progress`, or the first `to do`. If the code and the scope disagree, tell the user and correct the scope before building.
+   **When:**
+   - **After every completed task,** once the commit question (step 8) is answered.
+   - **Mid-task, when the context is getting full.** Signs: this session has already finished a task, you've read or edited many large files, the conversation was already summarized or compacted automatically, you find yourself reading the same file again, or your tool reports high context use. Finish the feature you're on, or stop at a stable point (files saved, the last check run or noted), then do this step. Don't carry on to the next feature first.
+
+   **First, write the handoff.** Update the scope's **Handoff** section, replacing the old one, so a fresh session can continue without this conversation:
+   - **where we are:** the task, its status, and which features are done and which is next;
+   - **branch and commit:** the branch, the last commit hash, and any uncommitted files;
+   - **next step:** the exact next action, with the file or design section it starts from;
+   - **waiting on the user:** open decisions (D#) and anything blocked;
+   - **know before you start:** what this session learned that isn't in the code: environment quirks, commands that work, things that failed and why, a change the user asked for in chat;
+   - **not checked yet:** checks or tests that didn't run.
+
+   Also make sure **Progress**, the task's **Features** ticks, **Decisions** and **Last updated** are current. Anything said only in the chat is lost after a reset, so if it matters, it goes in the scope.
+
+   **Then tell the user,** in its own short block at the end of the report:
+
+   > **Good time to reset the context.** Everything needed to continue is saved in `docs/scope.md`.
+   > - **Antigravity:** type `/compact`.
+   > - **Claude Code and other agents:** type `/clear`, or start a new chat if your agent has no such command.
+   >
+   > Then say **"Continue the scope."** I'll read the handoff and pick up at {next step}.
+
+   - Only the user can run these commands. Never claim you've reset or compacted the context yourself.
+   - `/clear` starts from nothing but the scope, which is the most reliable. `/compact` keeps a summary of this conversation, which is fine as long as the handoff is written.
+   - If the user carries on without resetting, don't repeat the notice for every message. Give it again at the end of the next task, or when the context is clearly overloaded.
+   - **"Run every task" mode:** write the handoff after every task. When the context is getting full, stop after the current task, show the notice and wait, even though the user asked not to stop. Carrying on risks mistakes across the remaining tasks.
+
+**Resuming:** in a new session, or after `/clear` or `/compact`, read `docs/scope.md` first, starting with **Handoff**. Check its branch and uncommitted files against `git status`, show the user the **Progress** list and any decisions needed, and continue from the handoff's next step, or else the task marked `in progress`, or the first `to do`. Don't rely on a compacted summary over the scope: where they differ, the scope and the code win. If the code and the scope disagree, tell the user and correct the scope before building.
 
 **Changes mid-way:** when the user asks for something new, add it as a task. Confirm where it goes in the order, rather than folding it into the current task.
 
@@ -3367,7 +3406,7 @@ Run this before reporting any task as done. Report each failed item with the com
 11g. **Content and setup:** every field, Customizer setting and menu the task created is filled with the design's words and images (§6.7). Content images are in the Media Library with alt text, and no template loads an image from `frontend/`. On a local site, `WP_ENVIRONMENT_TYPE` is set (§3.6) and permalinks are **Post name** (§8.7). The starter plugins picked for this task are installed, active and set up, with no two of the same kind (§0.5).
 11h. **Progress:** every feature of the task is ticked in `docs/scope.md`, the task is ticked in **Progress**, and no architectural choice was made without the user: anything open is listed under **Decisions needed**.
 12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate. `screenshot.png` exists in the theme root and is 1200 × 900 (§3.5). If an existing one is out of date or the wrong size, you asked the user before replacing it, and left it if they said no.
-13. **Report:** update `docs/scope.md` (task status, field inventory, decisions, new tasks), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If the task needs it, remind the user to save permalinks twice, with **Post name** selected (§8.7). If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1). Then ask whether to commit the task (§0.3 step 8), with no attribution lines in the message.
+13. **Report:** update `docs/scope.md` (task status, field inventory, decisions, new tasks), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If the task needs it, remind the user to save permalinks twice, with **Post name** selected (§8.7). If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1). Then ask whether to commit the task (§0.3 step 8), with no attribution lines in the message. Finally, write the scope's **Handoff** and tell the user to reset the context: `/compact` in Antigravity, `/clear` in Claude Code and other agents (§0.3 step 9).
 
 14. **Second-model review:** done where §11.1 requires it, with confirmed findings fixed and items 1–11 re-run afterwards.
 
