@@ -1,0 +1,32 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Package skill
+        run: |
+          cd skills
+          zip -r ../wordpress-oop-theme.zip wordpress-oop-theme
+
+      - name: Attach to release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" wordpress-oop-theme.zip --clobber
+          else
+            gh release create "$TAG" wordpress-oop-theme.zip --title "$TAG" --generate-notes
+          fi
