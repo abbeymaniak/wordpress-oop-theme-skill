@@ -1,8 +1,8 @@
 ---
 name: wordpress-oop-theme
-description: Build or extend WordPress themes, either classic (PHP templates, ACF fields, Customizer) or block-based (Gutenberg / Full Site Editing with theme.json, HTML templates, patterns and custom blocks), on a namespaced, class-per-responsibility PHP architecture (app/Core, app/Pages, app/PostTypes, app/Blocks, app/Classes with Init registries) with hardened security and performance. Converts static HTML in the theme's frontend/ folder, or a Figma or Canva design read through MCP, into editable templates filled with the design's own words and images. Plans the work page by page in docs/scope.md and asks whether to write tests. Asks first about theme type, APIs, payments and WooCommerce, audits existing themes, runs a security review after each task, and can put custom features in a companion plugin. Use when creating a theme, adding a page, post type, block, endpoint, setting, menu or asset, or reviewing or refactoring a theme. Not for third-party plugins.
+description: Build or extend WordPress themes, either classic (PHP templates, ACF fields, Customizer) or block-based (Gutenberg / Full Site Editing with theme.json, HTML templates, patterns and custom blocks), on a namespaced, class-per-responsibility PHP architecture (app/Core, app/Pages, app/PostTypes, app/Blocks, app/Classes with Init registries) with hardened security and performance. Converts static HTML in the theme's frontend/ folder, or a Figma or Canva design read through MCP, into editable templates filled with the design's own words and images. Plans the work page by page in docs/scope.md and asks whether to write tests. Asks first about theme type, APIs, payments and WooCommerce, offers starter plugins by use case, audits existing themes, runs a security review after each task, and can put custom features in a companion plugin. Use when creating a theme, adding a page, post type, block, endpoint, setting, menu or asset, or reviewing or refactoring a theme. Not for third-party plugins.
 license: MIT
-compatibility: Classic and block WordPress themes. Targets WordPress 6.7+ and PHP 7.4+. Advanced Custom Fields (PRO for repeaters and ACF blocks) optional.
+compatibility: Classic and block WordPress themes. Targets WordPress 6.7+ and PHP 7.4+. Classic themes need a custom-fields plugin with repeaters, either Secure Custom Fields (free) or ACF PRO; optional for block themes.
 metadata:
   version: "1.0.0"
 ---
@@ -68,13 +68,14 @@ Settle these before anything else. Everything after them depends on the answers.
 - **Payments:** follow §16. Ask about the provider when the payment task comes up.
 - **WooCommerce:** follow §17.
 - **Custom features:** ask whether each one should be a plugin or part of the theme when you write the scope (§18).
+- **Plugins:** show the starter plugin list next, grouped by use case (§0.5).
 - Record every answer at the top of `docs/scope.md`.
 
 **Then follow the mode map:**
 
 | Section | Classic | Block |
 |---|---|---|
-| §0.1–§0.4 first questions, audit, scope and test questions | ✔ | ✔ |
+| §0.1–§0.5 first questions, audit, scope, test questions and starter plugins | ✔ | ✔ (custom fields optional) |
 | §1–§2 placeholders, non-negotiables | ✔ | ✔ |
 | §3 folder structure | §3 | §12.1 (replaces §3's template folders) |
 | §3.4 coding standards, §4 bootstrap, §5.1–§5.7 class pattern | ✔ | ✔ |
@@ -119,7 +120,7 @@ When this skill runs on a theme that already exists:
    - post types, taxonomies and ACF field groups;
    - menus, Customizer settings and blocks;
    - endpoints (`register_rest_route`, `wp_ajax_`, `admin_post_`) and forms.
-4. **Plugins that matter:** ACF, WooCommerce, payment, forms, caching and security plugins. Read the `wp-content/plugins/` folder names, or use `wp plugin list` if WP-CLI is available.
+4. **Plugins that matter:** ACF or Secure Custom Fields, WooCommerce, payment, forms, email sending, SEO, caching, migration and security plugins. Read the `wp-content/plugins/` folder names, or use `wp plugin list` if WP-CLI is available. Note which §0.5 groups have no plugin.
 5. **Quick risk scan** for §10 patterns, with `file:line` for each:
    - variables echoed without escaping;
    - `$_GET`, `$_POST` or `$_REQUEST` read without sanitizing;
@@ -140,6 +141,7 @@ Then show the user a summary. Ask:
 - which findings to schedule;
 - what new feature they want next;
 - any §0.1 question the audit didn't settle (API, payments, WooCommerce);
+- the starter plugins (§0.5), only for the groups that have no plugin yet;
 - the test question (§0.4).
 
 Don't fix anything until the user approves the scope.
@@ -155,7 +157,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 **How to split the work.** Start with the header and footer, then the homepage, then the other pages one by one. Each page is one task, together with every feature that page needs, so each task ends with a working, reviewable page.
 
 1. **T1. Header and footer.** Lay down the foundation first, because the header and footer need it:
-   - **Foundation:** the §3 tree, `style.css`, `functions.php`, `composer.json`, `.gitignore` (§3.6), `WP_ENVIRONMENT_TYPE` set to `'local'` in `wp-config.php` on a local site (§3.6), permalinks set to **Post name** (§8.7), `Core` and `Assets` (§9.1 steps 1–2), the WPCS setup (§3.4), the test setup from §14 if the user chose tests, and the WooCommerce class and `woocommerce/` folder (§17) for a shop.
+   - **Foundation:** the §3 tree, `style.css`, `functions.php`, `composer.json`, `.gitignore` (§3.6), `WP_ENVIRONMENT_TYPE` set to `'local'` in `wp-config.php` on a local site (§3.6), permalinks set to **Post name** (§8.7), the starter plugins the user picked for T1 (§0.5), `Core` and `Assets` (§9.1 steps 1–2), the WPCS setup (§3.4), the test setup from §14 if the user chose tests, and the WooCommerce class and `woocommerce/` folder (§17) for a shop.
    - **Content:** the header and footer words, links and menus from `frontend/` filled into the Customizer settings and menus, and the logo, footer logo and site icon imported into the Media Library and set (§6.7).
    - **Classic:** `header.php`, `footer.php`, the navigation menus (§5.9), the Customizer settings they read (§5.8), and the default templates that wrap them (`index.php`, `page.php`, `single.php`, `archive.php`, `search.php`, `404.php`).
    - **Block:** `theme.json`, `parts/header.html`, `parts/footer.html`, the Navigation block and the default templates (§12).
@@ -173,7 +175,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
    - for a custom feature (§18), whether it's built as a plugin or in the theme, decided when you write the scope.
 
    A feature that several pages share is built in the first page task that needs it. Later page tasks reuse it and say so under **Reuses**.
-4. **Last task. Finish:** run the full §11 checklist across the theme and the §11.1 second-model review, then write the final report.
+4. **Last task. Finish:** run the full §11 checklist across the theme and the §11.1 second-model review, then write the final report. If the site moves to staging or production, add a **Launch** task after it: the caching and migration plugins and their rules (§0.5), search engines allowed on production only, and the checks after the move.
 
 **Page order.** The homepage always comes first, as T2, after the foundation, header, footer and default templates in T1. Propose an order for the remaining pages, and let the user change it.
 
@@ -189,6 +191,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 - **Design source:** frontend/ (or a Figma or Canva link)
 - **Tests:** see Testing (or "none")
 - **Git:** one branch per task, `feature/{task}` (or "current branch", or "no commits")
+- **Plugins:** Secure Custom Fields, FluentSMTP, Fluent Forms, Yoast SEO; at launch: LiteSpeed Cache, Duplicator (see §0.5)
 - **Last updated:** 2026-12-05
 
 ## Progress
@@ -376,6 +379,147 @@ Round 2 (skip the questions that the round 1 answers made irrelevant):
    - **An export you provide** (a WXR file or a database dump), imported before the tests run.
 
 Ask any follow-up the answers raise. For example: the Docker version, a framework the user prefers, or pages that need a logged-in user. Then put a short summary of the answers in the scope's **Testing** section.
+
+### 0.5 Starter plugins: pick by use case
+
+Ask this straight after the §0.1 answers, once the theme type and the other foundation choices are settled, and before writing the scope. Show one list grouped by use case, with the recommended pick in each group marked. The user confirms it or changes it. Their picks are the permission to install those plugins, and only those (§16.1).
+
+**First, see what's already there:** `wp plugin list --fields=name,status,version`, or the `wp-content/plugins/` folder names. When a group already has an active plugin, keep it, say so, and skip that group. Never offer a second plugin of the same kind: two SEO, caching, SMTP or custom-fields plugins conflict.
+
+**Ask in one round.** Show the whole list in one message and ask the user to reply with their picks, or "recommended". With a question tool, ask one question per group. If the tool takes four questions at a time, ask in two rounds: custom fields, email sending, forms and SEO, then newsletter, caching, migration and local email testing.
+
+> **Which plugins should the site use?** (★ = recommended)
+>
+> **1. Custom fields: required for a classic theme**
+> - ★ **Secure Custom Fields** (free): the Repeater, Flexible Content, Gallery, Clone and Options pages are all included. It uses the same functions and `acf-json/` files as ACF, so nothing in the theme changes.
+> - **ACF PRO** (paid licence): the same features from ACF's makers. You install it from your ACF account.
+> - **ACF** (free): no Repeater. Choose it only if the design has no repeated cards, stats, logos or slides.
+>
+> **2. Email sending:** form messages, password resets and order emails reach inboxes instead of spam
+> - ★ **FluentSMTP** (free): connects to your email service (Brevo, Mailgun, SendGrid, Amazon SES, Google Workspace, Microsoft 365 or your host's SMTP), and can keep the keys in `wp-config.php`.
+> - **WP Mail SMTP** (free, some features paid).
+> - **None for now.**
+>
+> **3. Forms:** contact, enquiry and application forms
+> - ★ **Fluent Forms** (free).
+> - **Contact Form 7** (free, simple).
+> - **WPForms Lite** (free, some features paid).
+> - **None:** the theme builds its own forms (§15).
+>
+> **4. SEO:** page titles, descriptions, social previews and sitemaps
+> - ★ **Yoast SEO** (free).
+> - **Rank Math** (free, more built-in features).
+> - **The SEO Framework** (free, lightweight).
+> - **None for now.**
+>
+> **5. Newsletter**
+> - ★ **The signup plugin of the service you already use:** for example **MC4WP** for Mailchimp, or the official plugin for Brevo, MailerLite or Kit. The list and the sending stay with that service.
+> - **MailPoet** (free plan with a subscriber limit): write and send newsletters from WordPress.
+> - **The Newsletter Plugin** (free): sends from your own server, so it needs the email-sending plugin above.
+> - **None.**
+>
+> **6. Caching:** faster pages on the live site
+> - ★ **Whatever your host provides.** Managed WordPress hosts cache pages already. On a LiteSpeed server, use **LiteSpeed Cache**.
+> - **WP Super Cache** (free, simple): for other hosts.
+> - **W3 Total Cache** (free, more settings).
+> - **None.**
+>
+> **7. Moving the site from local to staging or production**
+> - ★ **Git for the theme, and a migration plugin for the first launch:** Git deploys the code, but not the database or uploads.
+> - **Duplicator** (free): packs the whole site into one archive and installer.
+> - **All-in-One WP Migration** (free): the simplest. The import size limit is set by the host's upload limit.
+> - **WPvivid** (free): migration plus scheduled backups for the live site.
+>
+> **8. Local email testing:** the local site's emails are caught in an inbox on your computer, so you can read them and nothing reaches real people
+> - ★ **Mailpit** (free): a mail catcher that works the same way as MailHog and is still maintained.
+> - **MailHog** (free): the classic mail catcher. It still works, but it hasn't been updated since 2020.
+> - **The one built into your local tool:** Local and DDEV include Mailpit.
+> - **None:** emails from the local site are lost or fail.
+
+**Rules for each group:**
+- **Custom fields:**
+  - one custom-fields plugin only, because they share function names, and Secure Custom Fields deactivates ACF when it's installed;
+  - a site already on ACF PRO keeps it;
+  - **block themes** need it only for ACF blocks (§12.4 Option A) or fields on post types, so mark it optional there;
+  - **if the user picks free ACF,** repeated items become a custom post type (§5.7) or a fixed number of numbered field sets. Record this under **Decisions**.
+- **Email sending:**
+  - the user creates the email-service account, and enters the key in the plugin's settings or as the plugin's `wp-config.php` constant (ask before editing `wp-config.php`, §3.6);
+  - never ask for the key in the chat, and never write it into theme files (§16.4);
+  - on a local site, don't connect the real account: local emails go to the mail catcher (group 8, below). Connect the real service on staging and production.
+- **Local email testing (MailHog or Mailpit):**
+  - it's a program on the computer, not a WordPress plugin. Install it with the user's permission:
+    - **macOS (Homebrew):** `brew install mailpit && brew services start mailpit`, or `brew install mailhog && brew services start mailhog`;
+    - **Docker:** `docker run -d --name mailpit -p 1025:1025 -p 8025:8025 axllent/mailpit`, or `mailhog/mailhog` in place of `axllent/mailpit`;
+    - **Windows or Linux:** the release download from the project's GitHub page;
+    - **Local or DDEV:** nothing to install; use its built-in Mailpit.
+  - both take mail on SMTP port **1025** and show it at **http://localhost:8025**;
+  - route WordPress's mail to it with a small must-use plugin. It's a site file outside the theme, so ask before creating it. It works only while `WP_ENVIRONMENT_TYPE` is `'local'` (§3.6), so a copy that reaches a live server does nothing:
+
+    ```php
+    <?php
+    /**
+     * Plugin Name: Local mail catcher
+     * Description: Sends this local site's email to MailHog or Mailpit. Does nothing outside a local site.
+     *
+     * Save as wp-content/mu-plugins/acme-local-mail.php.
+     */
+
+    defined( 'ABSPATH' ) || exit;
+
+    add_action(
+    	'phpmailer_init',
+    	static function ( $phpmailer ) {
+    		if ( 'local' !== wp_get_environment_type() ) {
+    			return;
+    		}
+    		$phpmailer->isSMTP();
+    		$phpmailer->Host        = '127.0.0.1';
+    		$phpmailer->Port        = 1025;
+    		$phpmailer->SMTPAuth    = false;
+    		$phpmailer->SMTPSecure  = '';
+    		$phpmailer->SMTPAutoTLS = false;
+    	}
+    );
+    ```
+
+  - an email-sending plugin can replace WordPress's mailer and skip this hook. On the local site, leave it unconfigured or inactive. If it must stay active, point its "Other SMTP" connection at `127.0.0.1`, port `1025`, no encryption and no login, and reset it to the real service after the move (Migration, below);
+  - check it: `wp eval 'var_dump( wp_mail( "test@example.com", "Local mail test", "It works." ) );'` prints `bool(true)`, and the email shows at http://localhost:8025. Then test the site's real emails there: form notifications, password reset, new user, and order emails in a shop.
+- **Forms:**
+  - forms are placed through an ACF Text field holding the shortcode (§6.4), and their markup is checked for labels and errors (§13.4);
+  - turn on the plugin's spam protection (honeypot, or the free Cloudflare Turnstile option where offered).
+- **SEO:**
+  - the theme keeps `title-tag` support and prints no meta descriptions, Open Graph or schema of its own, so it never duplicates the plugin's tags;
+  - keep **Settings → Reading → Discourage search engines** ticked on local and staging, and unticked on production. Remind the user at launch.
+- **Newsletter:**
+  - signup forms need a consent line and double opt-in where the law asks for it (EU, UK);
+  - never import a list without the user confirming the people agreed to it.
+- **Caching:**
+  - install it on staging and production, not on the local site, where a cache hides your changes;
+  - one page-cache plugin only;
+  - exclude logged-in users, cart, checkout and account pages, and pages whose forms print nonces (§15.2);
+  - turn on JS and CSS minify or combine one setting at a time, and test the menus, sliders and forms after each;
+  - clear the cache after each deploy;
+  - if the host offers Redis or Memcached, ask the host to turn on the object cache, which core uses (§8.2).
+- **Migration:**
+  - back up the destination before importing;
+  - never replace URLs with SQL or a text editor, because serialized data breaks. The plugin does it, or `wp search-replace 'http://localhost/site' 'https://example.com' --all-tables --dry-run` first, then again without `--dry-run`;
+  - after the move, check `WP_ENVIRONMENT_TYPE` on the destination isn't `'local'` (§3.6), check the email-sending plugin uses the real service (not `127.0.0.1:1025`) and send a test email, save permalinks twice (§8.7), check protected uploads again (§7.9 step 6), and delete the archive and installer files from the server;
+  - after launch, never copy the local database over the live one: editors' changes would be lost. Move code only, through Git or the theme folder;
+  - migration archives stay out of Git (§3.6).
+
+**Installing:**
+- **Check each plugin first:** it's on wordpress.org (or the vendor's site for paid ones), it was updated recently, and its "Requires WordPress" and "Requires PHP" fit the site. Current versions of several plugins above need a newer WordPress or PHP than this skill's minimum. If one doesn't fit, say so and offer the next option in its group.
+- **When:**
+  - custom fields, email sending, forms and SEO in T1, before any field group is created, with local email testing set up in T1 too;
+  - caching and the migration plugin at launch, on the site that needs them (Duplicator only on the source site, All-in-One WP Migration on both).
+- **Free plugins** from wordpress.org: `wp plugin install secure-custom-fields fluent-smtp fluentform wordpress-seo --activate`, using only the slugs the user picked. Confirm each slug on wordpress.org rather than guessing. Without WP-CLI, give the user the list to install from **Plugins → Add New Plugin**.
+- **Paid plugins** (ACF PRO, WP Rocket, Gravity Forms): the user downloads them from their account and enters the licence key in the plugin's settings. Never download them from anywhere else, and never ask for the licence key in the chat.
+- **On staging or production,** ask again before installing, even if the plan lists the plugin.
+- **Record the picks** in the scope header (`- **Plugins:** …`), with the launch-time ones marked "at launch". Add each install to T1's **Features**.
+
+Tell the user what each plugin needs from them after installing, for example:
+
+> **FluentSMTP** is installed. To connect it, open **Settings → FluentSMTP**, choose your email service and follow its steps. Then send a test email from the same screen.
 
 ## 1. Placeholders
 
@@ -2080,7 +2224,7 @@ The design arrives as static HTML in the theme's `frontend/` folder: `frontend/i
 | Text with bold, italics or links | ACF **WYSIWYG** (basic toolbar, `media_upload: 0`) | Page edit screen | `wp_kses_post()` |
 | **Button or text link** | ACF **Link** (`return_format: array`). One field gives **Link Text**, **URL** and **Open in a new tab**. | Page edit screen | `acme_the_link()` |
 | Image, including section backgrounds | ACF **Image** (`return_format: id`), with the design's image imported and set (§6.7) | Page edit screen | `wp_get_attachment_image()`, or a CSS custom property for a true background (§6.7) |
-| Repeated cards, stats, steps, logos | ACF **Repeater** (PRO), with sub fields for each element of one card and `min`/`max` from the design. Every row from the design is filled in, words and images (§6.7). | Page edit screen | `foreach` |
+| Repeated cards, stats, steps, logos | ACF **Repeater** (Secure Custom Fields or ACF PRO, §0.5), with sub fields for each element of one card and `min`/`max` from the design. Every row from the design is filled in, words and images (§6.7). | Page edit screen | `foreach` |
 | Hand-picked posts (featured news) | ACF **Relationship** (`return_format: id`, `min`/`max`) | Page edit screen | one `WP_Query` with `post__in` (§8.1) |
 | Latest posts or events | `WP_Query` in the page class. The heading, intro and "view all" link are fields. | Page edit screen | §6.2 |
 | Video | ACF **oEmbed** or **URL** | Page edit screen | `wp_oembed_get()` / `esc_url()` |
@@ -3220,7 +3364,7 @@ Run this before reporting any task as done. Report each failed item with the com
 11d. **Security review:** §11.2 was run for this task. Every finding is fixed, or recorded in `docs/scope.md` as an accepted risk. Private documents and images aren't reachable by their direct URL: a request without logging in returns 403 (§7.9).
 11e. **Names:** no single-letter or vague variable names in PHP or JS (§3.2).
 11f. **Repository:** `.gitignore` has the §3.6 entries, and `wp-config.php`, `.env` and keys aren't tracked (`git ls-files`).
-11g. **Content and setup:** every field, Customizer setting and menu the task created is filled with the design's words and images (§6.7). Content images are in the Media Library with alt text, and no template loads an image from `frontend/`. On a local site, `WP_ENVIRONMENT_TYPE` is set (§3.6) and permalinks are **Post name** (§8.7).
+11g. **Content and setup:** every field, Customizer setting and menu the task created is filled with the design's words and images (§6.7). Content images are in the Media Library with alt text, and no template loads an image from `frontend/`. On a local site, `WP_ENVIRONMENT_TYPE` is set (§3.6) and permalinks are **Post name** (§8.7). The starter plugins picked for this task are installed, active and set up, with no two of the same kind (§0.5).
 11h. **Progress:** every feature of the task is ticked in `docs/scope.md`, the task is ticked in **Progress**, and no architectural choice was made without the user: anything open is listed under **Decisions needed**.
 12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate. `screenshot.png` exists in the theme root and is 1200 × 900 (§3.5). If an existing one is out of date or the wrong size, you asked the user before replacing it, and left it if they said no.
 13. **Report:** update `docs/scope.md` (task status, field inventory, decisions, new tasks), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If the task needs it, remind the user to save permalinks twice, with **Post name** selected (§8.7). If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1). Then ask whether to commit the task (§0.3 step 8), with no attribution lines in the message.
@@ -3525,7 +3669,7 @@ final class Registrar {
 
 Add `Registrar::class` to `app/Blocks/Init.php`, and call `Acme\Blocks\Init::init();` in `functions.php`.
 
-**Option A: ACF block (no JavaScript build; fields in the block sidebar).** Use it when the theme already uses ACF PRO. Editors fill in inputs such as a Text field, an Image, and a Link for each button.
+**Option A: ACF block (no JavaScript build; fields in the block sidebar).** Use it when the site runs ACF PRO or Secure Custom Fields (§0.5). Editors fill in inputs such as a Text field, an Image, and a Link for each button.
 
 `blocks/cta/block.json`:
 

@@ -10,7 +10,7 @@ It follows the open Agent Skills format, so it works with any agent that support
 
 | Area | What you get |
 |---|---|
-| **Planning** | First questions (classic or block, API, payments, WooCommerce); a quick audit of existing themes; `docs/scope.md` with tasks built one page at a time, starting with the header, footer and homepage, and a progress tracker with tick boxes per task and feature (to do, in progress, needs decision, blocked, done); a commit offered after every task, optionally on its own `feature/{task}` branch, with no co-author lines |
+| **Planning** | First questions (classic or block, API, payments, WooCommerce); a starter plugin list by use case (custom fields, email sending, forms, SEO, newsletter, caching, migration, local email testing with MailHog or Mailpit) with a recommended pick in each group; a quick audit of existing themes; `docs/scope.md` with tasks built one page at a time, starting with the header, footer and homepage, and a progress tracker with tick boxes per task and feature (to do, in progress, needs decision, blocked, done); a commit offered after every task, optionally on its own `feature/{task}` branch, with no co-author lines |
 | **Design to WordPress** | `frontend/` HTML, Figma or Canva converted into templates where every text, button (label and link) and image is editable. The fields, repeater rows, Customizer settings and menus come already filled with the design's words, and its images are imported into the Media Library (logo, site icon, backgrounds, card and repeater images). |
 | **Architecture** | One folder layout, PSR-4 classes with `Init` registries, a Customizer pattern, navigation menus, and a classic or block mode |
 | **Security** | Escaping, sanitizing, nonces and capabilities, prepared SQL, protected uploads (no scripts in `uploads/`, private documents and images served only through permission-checked download links), and a security analyst review after every task, with your choice of fix for each finding |
@@ -28,6 +28,17 @@ It follows the open Agent Skills format, so it works with any agent that support
 When an agent works on a WordPress theme, the skill gives it:
 
 - **First questions, asked together:** classic or block theme, whether the site will have its own API, whether it takes payments, and, if the WooCommerce plugin is found, whether it's a shop. For an existing theme, it detects what it can from the files.
+- **Starter plugins, picked by use case.** Once the theme type and the other first answers are settled, the agent shows one list of plugins grouped by what they're for, with a recommended pick in each group. You confirm it or change it, and it installs only what you picked:
+  - **Custom fields** (required for classic themes): **Secure Custom Fields** (free, with the Repeater, Flexible Content, Gallery and Options pages included), **ACF PRO** (paid), or free **ACF** (no Repeater);
+  - **Email sending:** FluentSMTP or WP Mail SMTP, so form and account emails reach inboxes;
+  - **Forms:** Fluent Forms, Contact Form 7 or WPForms Lite, or forms built by the theme;
+  - **SEO:** Yoast SEO, Rank Math or The SEO Framework;
+  - **Newsletter:** the signup plugin of the service you already use (such as MC4WP for Mailchimp), MailPoet, or The Newsletter Plugin;
+  - **Caching:** your host's own caching, LiteSpeed Cache on LiteSpeed servers, WP Super Cache or W3 Total Cache;
+  - **Moving the site from local to staging or production:** Git for the theme plus a migration plugin for the first launch (Duplicator, All-in-One WP Migration or WPvivid), or a migration plugin alone without Git;
+  - **Local email testing:** **Mailpit** or **MailHog** catches every email the local site sends in an inbox at `http://localhost:8025`, so you can check form notifications and password resets without emailing real people. A small must-use plugin routes WordPress's mail to it, and it does nothing outside a local site.
+
+  It skips groups that already have a plugin, never installs two of the same kind, and checks each plugin supports your WordPress and PHP versions. Caching and migration plugins are left for launch, with their rules: no cache on the local site, URLs replaced safely, search engines allowed on production only, and the live database never overwritten after launch. Paid plugins and licence keys stay with you.
 - **Existing themes: a quick audit first.** On a theme with no `docs/scope.md`, the agent audits it without changing anything. It covers the structure, pages, post types, endpoints, plugins, risky code and the repository setup. It writes the results into `docs/scope.md` and asks what to work on next. If the scope already exists, it continues with the next unfinished task.
 - **Progress you can see.** `docs/scope.md` starts with a **Progress** list: one tick box per task with its status (**to do**, **in progress**, **needs decision**, **blocked**, **done**). Each task also lists its features as tick boxes, ticked as they're built. The agent updates it as it goes and shows it in every report, so you always know what's built and what's next.
 - **Architectural decisions are yours.** When a choice is costly to change later (where data lives, plugin or theme, ACF or blocks, an API's shape, a payment provider, where private files are stored), the agent marks the work **needs decision**. It writes the options with their trade-offs and a recommendation under **Decisions needed**, and asks you. It never builds either option "for now", and carries on with work that doesn't depend on the answer.
@@ -106,7 +117,7 @@ When an agent works on a WordPress theme, the skill gives it:
 - **Reviews that look for oversights, bugs and bottlenecks.** Every review (audit, refactor, security, second model) checks for missed requirements and unhandled states, logic errors and edge cases, and slow queries or heavy assets.
 - **A second-model review.** For risky changes (new themes, full-site conversions, endpoints, forms, SQL, custom blocks), a **different AI model** reviews the code against the skill's rules before the task counts as done. The agent uses a subagent on another model, or another model you have (it asks you first before sending code to a different provider). If neither is available, it gives you a ready-to-paste review prompt. It checks each finding, fixes the real ones, and reports the outcome.
 
-It targets WordPress 6.7+ and PHP 7.4+. ACF is optional.
+It targets WordPress 6.7+ and PHP 7.4+. Classic themes need a custom-fields plugin with repeaters: Secure Custom Fields (free) or ACF PRO. It's optional for block themes.
 
 **Optional tools the agent uses when they're available.** It never installs any of these without asking:
 
@@ -339,6 +350,7 @@ Example requests:
 
 - "Create a new theme from the HTML in `frontend/`." (The agent first asks whether it should be classic or block, then writes `docs/scope.md` and asks about tests.)
 - "Continue the scope." (In a new session, the agent reads `docs/scope.md` and builds the next unfinished page.)
+- "Use the recommended starter plugins, but Rank Math for SEO." (The agent installs the picked free plugins in the first task and leaves caching and migration for launch.)
 - "Show me the progress." (The agent shows the **Progress** list and any decisions it needs from you.)
 - "Members can download the annual reports, but nobody else." (The agent stores them in the protected folder and serves them through a permission-checked link.)
 - "Use a separate branch for each task." (Each task is then built on `feature/{task}`, and the agent asks to commit and push it when it's done.)
