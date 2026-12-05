@@ -1,6 +1,6 @@
 # WordPress OOP Theme: Agent Skill
 
-An Agent Skill that teaches an AI coding agent to build and extend WordPress themes, either **classic** (PHP templates) or **block-based** (Gutenberg / Full Site Editing), on a namespaced, class-per-responsibility architecture. It turns your designer's static HTML, or a Figma or Canva design, into templates where every text, button, link and image is editable, and it enforces stronger security, performance and accessibility rules than typical theme code.
+An Agent Skill that teaches an AI coding agent to build and extend WordPress themes, either **classic** (PHP templates) or **block-based** (Gutenberg / Full Site Editing), on a namespaced, class-per-responsibility architecture. It turns your designer's static HTML, or a Figma or Canva design, into templates where every text, button, link and image is editable, and fills those fields with the design's own words and images, and it enforces stronger security, performance and accessibility rules than typical theme code.
 
 The agent plans the work first in `docs/scope.md`, then builds it one task at a time: the foundation, header and footer, then the homepage, then each other page with its related features. After every task it runs a security review and lets you decide how each finding is handled. It also handles APIs, payments, WooCommerce shops and companion plugins, and asks whether you want automated tests.
 
@@ -11,7 +11,7 @@ It follows the open Agent Skills format, so it works with any agent that support
 | Area | What you get |
 |---|---|
 | **Planning** | First questions (classic or block, API, payments, WooCommerce); a quick audit of existing themes; `docs/scope.md` with tasks built one page at a time, starting with the header, footer and homepage |
-| **Design to WordPress** | `frontend/` HTML, Figma or Canva converted into templates where every text, button (label and link) and image is editable |
+| **Design to WordPress** | `frontend/` HTML, Figma or Canva converted into templates where every text, button (label and link) and image is editable. The fields, repeater rows, Customizer settings and menus come already filled with the design's words, and its images are imported into the Media Library (logo, site icon, backgrounds, card and repeater images). |
 | **Architecture** | One folder layout, PSR-4 classes with `Init` registries, a Customizer pattern, navigation menus, and a classic or block mode |
 | **Security** | Escaping, sanitizing, nonces and capabilities, prepared SQL, and a security analyst review after every task, with your choice of fix for each finding |
 | **APIs** | REST routes with permission checks, validated arguments, middleware and per-client rate limits |
@@ -21,7 +21,7 @@ It follows the open Agent Skills format, so it works with any agent that support
 | **Performance** | Bounded, cached queries, per-page assets, responsive images, self-hosted fonts |
 | **Accessibility** | WCAG 2.2 AA: skip link, focus, keyboard menus and dialogs, labels, alt text, live regions, reduced motion |
 | **Quality** | WordPress Coding Standards, readable names, optional tests (unit, integration, browser, accessibility), reviews for oversights, bugs and bottlenecks, and a second-model review |
-| **Housekeeping** | `.gitignore` (with `wp-config.php` and `.env`), a 1200 × 900 `screenshot.png`, and permalink reminders |
+| **Housekeeping** | `.gitignore` (with `wp-config.php`, `.env` and database dumps), `WP_ENVIRONMENT_TYPE` set to `local` on local sites so ACF shows in the sidebar, **Post name** permalinks with a reminder to save them twice, and a 1200 × 900 `screenshot.png` |
 
 ## What the skill does
 
@@ -30,9 +30,9 @@ When an agent works on a WordPress theme, the skill gives it:
 - **First questions, asked together:** classic or block theme, whether the site will have its own API, whether it takes payments, and, if the WooCommerce plugin is found, whether it's a shop. For an existing theme, it detects what it can from the files.
 - **Existing themes: a quick audit first.** On a theme with no `docs/scope.md`, the agent audits it without changing anything. It covers the structure, pages, post types, endpoints, plugins, risky code and the repository setup. It writes the results into `docs/scope.md` and asks what to work on next. If the scope already exists, it continues with the next unfinished task.
 - **A security review after every task.** The agent acts as a security analyst and lists each flaw it finds, with its severity and what an attacker could do. It then asks whether to fix them all, or go through them one by one. Going one by one, you choose a recommended or alternative fix, or ignore the finding with a plain warning of what can happen. Decisions and accepted risks are logged in `docs/scope.md`.
-- **APIs with real protection.** REST routes with permission checks and validated arguments, shared middleware with per-client rate limits (429 responses and rate-limit headers), Application Passwords for outside apps, and signed webhooks.
+- **APIs with real protection.** REST routes with permission checks and validated arguments, shared middleware with per-client rate limits (429 responses and rate-limit headers) that count failed requests too and work behind a proxy or CDN, Application Passwords for outside apps, and signed webhooks that aren't throttled.
 - **Payments done safely.** The agent first asks you to install the provider's plugin if one exists. If none fits, it builds a custom integration, preferably as a plugin:
-  - a **Settings → Payments** page for test and live keys, which never shows a saved secret again and lets `wp-config.php` constants override it;
+  - a **Settings → Payments** page for test and live keys, which never shows a saved secret again, stops browsers from autofilling the admin password into key fields, and lets `wp-config.php` constants override it;
   - payment amounts calculated on the server;
   - payments confirmed only by verified webhooks.
 - **WooCommerce support.** If it's a shop, the agent adds the WooCommerce functions from the Underscores (`_s`) starter theme to an integration class:
@@ -41,8 +41,9 @@ When an agent works on a WordPress theme, the skill gives it:
 
   It also creates the `woocommerce/` folder for template overrides. When WooCommerce updates make overrides outdated, it asks whether to update them or leave them for you to update manually.
 - **Plugin or theme for custom features.** For each custom feature (payments, bookings, integrations, APIs for other apps), the agent asks whether to build it as a plugin or in the theme, and recommends one. Plugins use the same class pattern.
-- **A `.gitignore` every time.** It ignores `node_modules/`, `vendor/`, `frontend/`, `docs/`, `tests/`, `wp-config.php`, `.env` and logs. The agent checks that `wp-config.php` and keys aren't already tracked by Git, and edits `wp-config.php` only after asking.
-- **Permalink reminders.** After adding post types, taxonomies or shop pages, the agent reminds you to open **Settings → Permalinks** and click **Save Changes**.
+- **A `.gitignore` every time.** It ignores `node_modules/`, `vendor/`, `frontend/`, `docs/`, `tests/`, `wp-config.php`, `.env`, logs, database dumps and backups. The agent checks that `wp-config.php` and keys aren't tracked by Git now or in its history.
+- **`wp-config.php` on local sites.** The agent adds `define( 'WP_ENVIRONMENT_TYPE', 'local' );` if it's missing, because the theme shows ACF's screens only outside production. Without it, **ACF** is missing from the admin sidebar. Any other change to `wp-config.php` is made only after asking, and the agent never prints the file.
+- **Post name permalinks.** In the first task the agent sets permalinks to **Post name** (`/%postname%/`), asking first if a live site already uses another structure. After that task, and after adding post types, taxonomies or shop pages, it reminds you to open **Settings → Permalinks**, check that **Post name** is selected, and click **Save Changes** twice.
 - **Readable code.** Variables say what they hold (`$event_query`, `filterForm`), never single letters like `e`, `t` or `$q`.
 - **A plan before any code, built one page at a time.** The agent breaks the work into tasks in `docs/scope.md` in the theme and waits for your approval before writing any code:
   - it starts with the header and footer, with the theme's foundation and default templates;
@@ -60,7 +61,7 @@ When an agent works on a WordPress theme, the skill gives it:
 - **HTML-to-WordPress conversion with everything editable.** Put the design's static HTML in the theme's `frontend/` folder, and the agent converts it page by page:
   - **Classic:** every heading, paragraph, image and repeatable card becomes an ACF field. Every button gets a **label input and a link input** (ACF Link field). Field groups are saved as `acf-json`.
   - **Block:** sections become patterns of core blocks that editors edit in place. Custom blocks (ACF blocks or native) handle live data, and design colours and fonts go into `theme.json`.
-  - **Either way,** the agent gives you a field inventory and the admin steps to fill everything in.
+  - **Either way,** the agent fills every field it creates with the design's own words and images: headings, paragraphs, buttons (label and link), every repeater row, header and footer settings, and menus. Images are imported into the Media Library with alt text and set as the logo, site icon, backgrounds and card or repeater images. A re-runnable seed script never overwrites what an editor has changed. You get a report of everything filled in, plus any empty links or placeholder text to replace.
 - **Figma and Canva designs.** If a Figma or Canva MCP server is connected, the agent converts the design the same way:
   - **Figma:** variables become `theme.json` or CSS tokens, components become partials or patterns, and generated React code is rewritten as WordPress templates. Images are downloaded, because design-tool links expire.
   - **Canva:** Canva gives no layout structure, so the agent rebuilds each page from exports and tells you the result is approximate.
@@ -338,6 +339,7 @@ Example requests:
 - "Run the security review on the Events page."
 - "Add Stripe payments for event tickets." (The agent asks about the provider's plugin first, then plugin or theme.)
 - "Convert `frontend/events.html` into the Events page, with every field editable."
+- "Fill the homepage fields with the words and images from `frontend/`." (The agent imports the images into the Media Library and fills every field and repeater row that is still empty.)
 - "Build the theme from this Figma file: `<link>`. The Home and Events frames are the pages."
 - "Scaffold a new classic theme called `acme` using the WordPress OOP theme skill."
 - "Add a `job` custom post type with an archive and a single template."
@@ -354,14 +356,14 @@ For a new theme, or a design to convert:
 1. **First questions:** classic or block, API, payments and WooCommerce. The agent skips what it can detect. For an existing theme, it audits the theme first, or continues the existing scope.
 2. **Tests?** It asks whether you want automated tests. If you say yes, it asks two rounds of questions: which kinds of test, where they run, when they're written, whether GitHub runs them, what to cover, which PHP versions and what test content.
 3. **The plan.** It writes `docs/scope.md`, with the goal, what's out of scope, decisions, testing and the task list. The order is:
-   - **T1:** the foundation, header, footer and default templates;
+   - **T1:** the foundation, header, footer and default templates. On a local site it also sets `WP_ENVIRONMENT_TYPE` to `local` and permalinks to **Post name**, fills the header and footer settings and menus from the design, and imports the logo and site icon;
    - **T2:** the homepage;
-   - **one task per remaining page:** each with its post types, templates, fields, endpoints, scripts and tests;
+   - **one task per remaining page:** each with its post types, templates, fields filled with the design's words and images, endpoints, scripts and tests;
    - **a final check of the whole theme.**
 
    Check the plan, change anything you like, and approve it. No code is written before you do.
 4. **One task at a time.** For each task, the agent builds it, runs the checks and tests, and runs a security review where you choose how each finding is handled. Then it marks the task done in `docs/scope.md` with the field inventory. It then tells you what it built and asks before starting the next page. Say "run all tasks" if you don't want it to stop between pages; it still stops on any failure.
-5. **Finish.** It runs the full checklist and a review by a second AI model, and adds `screenshot.png` (asking first if the theme already has one). Then it gives you the admin steps: filling in fields, setting up menus and the Customizer, or using the Site Editor.
+5. **Finish.** It runs the full checklist and a review by a second AI model, and adds `screenshot.png` (asking first if the theme already has one). Then it gives you the admin steps: changing the filled-in content, menus and the Customizer, or using the Site Editor, and saving permalinks twice.
 
 To pick up later, even in a new session or with another agent, say "continue the scope". The agent reads `docs/scope.md` and carries on from the first unfinished task.
 
@@ -370,9 +372,10 @@ To pick up later, even in a new session or with another agent, say "continue the
 | File | What it is |
 |---|---|
 | `docs/scope.md` | The plan, its progress, decisions and the security log |
-| `.gitignore` | Keeps dependencies, `frontend/`, `docs/`, `tests/`, `wp-config.php` and `.env` out of Git |
+| `.gitignore` | Keeps dependencies, `frontend/`, `docs/`, `tests/`, `wp-config.php`, `.env` and database dumps out of Git |
 | `woocommerce/` | WooCommerce template overrides, only for a shop |
 | `docs/reviews/` | Second-model reviews, if you keep them |
+| `docs/seed/` | One seed script per task that fills the fields with the design's words and images. Run it again at any time; it only fills empty fields. |
 | `tests/`, `phpunit*.xml.dist`, `playwright.config.js`, `.wp-env.json` | Only if you chose tests |
 | `screenshot.png` | The theme's preview in **Appearance → Themes** |
 

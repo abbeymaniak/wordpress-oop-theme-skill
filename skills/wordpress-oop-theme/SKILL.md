@@ -1,6 +1,6 @@
 ---
 name: wordpress-oop-theme
-description: Build or extend WordPress themes, either classic (PHP templates, ACF fields, Customizer) or block-based (Gutenberg / Full Site Editing with theme.json, HTML templates, patterns and custom blocks), on a namespaced, class-per-responsibility PHP architecture (app/Core, app/Pages, app/PostTypes, app/Blocks, app/Classes with Init registries) with hardened security and performance. Converts static HTML in the theme's frontend/ folder, or a Figma or Canva design read through MCP, into templates where every text, button, link and image is editable. Plans the work page by page in docs/scope.md and asks whether to write tests. Asks first about theme type, APIs, payments and WooCommerce, audits existing themes, runs a security review after each task, and can put custom features in a companion plugin. Use when creating a theme, adding a page, post type, block, endpoint, setting, menu or asset, or reviewing or refactoring a theme. Not for third-party plugins.
+description: Build or extend WordPress themes, either classic (PHP templates, ACF fields, Customizer) or block-based (Gutenberg / Full Site Editing with theme.json, HTML templates, patterns and custom blocks), on a namespaced, class-per-responsibility PHP architecture (app/Core, app/Pages, app/PostTypes, app/Blocks, app/Classes with Init registries) with hardened security and performance. Converts static HTML in the theme's frontend/ folder, or a Figma or Canva design read through MCP, into editable templates filled with the design's own words and images. Plans the work page by page in docs/scope.md and asks whether to write tests. Asks first about theme type, APIs, payments and WooCommerce, audits existing themes, runs a security review after each task, and can put custom features in a companion plugin. Use when creating a theme, adding a page, post type, block, endpoint, setting, menu or asset, or reviewing or refactoring a theme. Not for third-party plugins.
 license: MIT
 compatibility: Classic and block WordPress themes. Targets WordPress 6.7+ and PHP 7.4+. Advanced Custom Fields (PRO for repeaters and ACF blocks) optional.
 metadata:
@@ -155,7 +155,8 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 **How to split the work.** Start with the header and footer, then the homepage, then the other pages one by one. Each page is one task, together with every feature that page needs, so each task ends with a working, reviewable page.
 
 1. **T1. Header and footer.** Lay down the foundation first, because the header and footer need it:
-   - **Foundation:** the §3 tree, `style.css`, `functions.php`, `composer.json`, `.gitignore` (§3.6), `Core` and `Assets` (§9.1 steps 1–2), the WPCS setup (§3.4), the test setup from §14 if the user chose tests, and the WooCommerce class and `woocommerce/` folder (§17) for a shop.
+   - **Foundation:** the §3 tree, `style.css`, `functions.php`, `composer.json`, `.gitignore` (§3.6), `WP_ENVIRONMENT_TYPE` set to `'local'` in `wp-config.php` on a local site (§3.6), permalinks set to **Post name** (§8.7), `Core` and `Assets` (§9.1 steps 1–2), the WPCS setup (§3.4), the test setup from §14 if the user chose tests, and the WooCommerce class and `woocommerce/` folder (§17) for a shop.
+   - **Content:** the header and footer words, links and menus from `frontend/` filled into the Customizer settings and menus, and the logo, footer logo and site icon imported into the Media Library and set (§6.7).
    - **Classic:** `header.php`, `footer.php`, the navigation menus (§5.9), the Customizer settings they read (§5.8), and the default templates that wrap them (`index.php`, `page.php`, `single.php`, `archive.php`, `search.php`, `404.php`).
    - **Block:** `theme.json`, `parts/header.html`, `parts/footer.html`, the Navigation block and the default templates (§12).
    - **Either way:** the skip link, focus styles and mobile menu (§13.1–§13.3), and tests for the header and footer if tests are on.
@@ -165,6 +166,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 3. **T3 to Tn. One task per remaining page.** Each page task includes:
    - the page's template, template part and page class (classic), or its template and patterns (block);
    - its field group (§6.5) or blocks;
+   - its words and images from `frontend/` filled into the fields it created: text, buttons, repeater rows and images (§6.7);
    - any post types and taxonomies it introduces, with their single and archive templates;
    - its endpoints, filters, forms, scripts and styles;
    - its tests, if tests are on;
@@ -230,7 +232,7 @@ Status values: todo, in progress, done (date), blocked (reason).
    - what was built;
    - the results of the checks and tests;
    - the security findings and what was decided for each;
-   - if the task added or changed post types, taxonomies, rewrite rules or shop pages: a reminder to **save permalinks** (§8.7);
+   - if the task added or changed post types, taxonomies, rewrite rules or shop pages: a reminder to **save permalinks twice** (§8.7);
    - the next task's name.
 
    Then ask whether to continue with it. If the user told you to run every task without stopping, go straight on, but still stop on any failure or open question.
@@ -469,6 +471,7 @@ Remove `wptrt/wpthemereview` and old `dealerdirect/phpcodesniffer-composer-insta
 	<exclude-pattern>/node_modules/*</exclude-pattern>
 	<exclude-pattern>/assets/*</exclude-pattern>
 	<exclude-pattern>/frontend/*</exclude-pattern>
+	<exclude-pattern>/docs/*</exclude-pattern>
 
 	<arg value="ps"/>
 	<arg name="extensions" value="php"/>
@@ -582,6 +585,7 @@ file screenshot.png                                # Linux
 wp-config.php
 .env
 .env.*
+!.env.example
 auth.json
 
 # Logs, caches and OS files
@@ -606,20 +610,41 @@ auth.json
 /wp-content/cache/
 /wp-content/upgrade/
 /wp-content/debug.log
+/wp-content/ai1wm-backups/
+/wp-content/updraft/
+/wp-content/backups/
 .env
+*.sql
+*.sql.gz
+*.zip
 ```
 
-**Check what's already tracked.** Run `git ls-files wp-config.php .env auth.json`, from the repository root.
-- A `.gitignore` doesn't untrack files Git already tracks. If any of these are tracked, tell the user.
-- Ask before running `git rm --cached` on them.
-- Explain that any password or key already pushed is in the history and must be changed (rotated).
+Database dumps and backup archives hold password hashes and often keys. Add the folder of any other backup plugin the site uses.
+
+**Check what's already tracked, and what was tracked before.** From the repository root:
+- `git ls-files wp-config.php .env auth.json` lists files tracked now. A `.gitignore` doesn't untrack them: tell the user, and ask before running `git rm --cached`.
+- `git log --all --oneline -- wp-config.php .env auth.json` shows whether they were ever committed. A file deleted later is still in the history.
+- Either way, any password or key that was pushed must be changed (rotated). Removing the file doesn't take it out of the history.
 
 **`wp-config.php` itself:**
-- It lives outside the theme. Edit it only after asking.
-- Never print its contents into the chat, a file or a commit: it holds the database password and salts.
+- It lives outside the theme. Edit it only after asking, with one exception, below.
+- Never print its contents into the chat, a file or a commit: it holds the database password and salts. To check a setting, search for its name (`grep -n "WP_ENVIRONMENT_TYPE" wp-config.php`) instead of reading the file.
+- **Always on a local site: `WP_ENVIRONMENT_TYPE`.** The theme shows ACF's screens only on `local`, `development` and `staging` (§5.5). Without this constant WordPress reports `production`, and **ACF** disappears from the admin sidebar.
+  - A site is local when its URL is `localhost`, `127.0.0.1`, or ends in `.local`, `.test` or `.localhost`, or it runs under XAMPP, MAMP, Local, DDEV, Lando or wp-env.
+  - If the constant is missing, add it without asking, just above the `/* That's all, stop editing! */` line, and tell the user:
+
+    ```php
+    /* Local development: shows ACF's screens (the theme hides them on production). */
+    if ( ! defined( 'WP_ENVIRONMENT_TYPE' ) ) {
+    	define( 'WP_ENVIRONMENT_TYPE', 'local' );
+    }
+    ```
+
+  - Run `php -l wp-config.php` afterwards. Never add it on a live site, and never change a value that's already set without asking.
+  - On staging, the host usually sets `staging`. On production, leave it unset or `production`.
 - Integration secrets go there as constants (§16.4).
-- **Local site:** suggest `WP_DEBUG`, `WP_DEBUG_LOG`, `WP_DEBUG_DISPLAY` set to `false`, and `WP_ENVIRONMENT_TYPE` set to `'local'`.
-- **Production:** suggest `DISALLOW_FILE_EDIT` set to `true`, and `WP_DEBUG` set to `false`.
+- **Local site:** suggest `WP_DEBUG` and `WP_DEBUG_LOG` set to `true`, so notices, deprecations and errors reach `wp-content/debug.log` during the build and its checks. Set `WP_DEBUG_DISPLAY` to `false` if on-screen notices break layouts.
+- **Production:** suggest `DISALLOW_FILE_EDIT` set to `true`, `WP_DEBUG` and `WP_DEBUG_DISPLAY` set to `false`. PHP errors then go to the server's own error log, which the host provides. If `WP_DEBUG_LOG` is ever turned on there, give it a path outside the web root, because `wp-content/debug.log` can be downloaded.
 
 ---
 
@@ -1963,7 +1988,7 @@ The design arrives as static HTML in the theme's `frontend/` folder: `frontend/i
 
 **Rules for `frontend/`:**
 - Use it as reference only. Never `include`, `require`, enqueue or link anything inside `frontend/`, and don't edit it unless asked.
-- Copy the assets you need into `assets/`: CSS into the CSS source, JS into `assets/scripts/`, decorative images into `assets/images/`, fonts into `assets/fonts/`.
+- Copy the assets you need into `assets/`: CSS into the CSS source, JS into `assets/scripts/`, decorative images into `assets/images/`, fonts into `assets/fonts/`. Content images (logos, photos, backgrounds, card and repeater images) go into the Media Library instead (§6.7).
 - Exclude `frontend/` from phpcs (§3.4) and from production deploys.
 - If you can't tell which template a frontend file maps to, ask.
 
@@ -1975,15 +2000,15 @@ The design arrives as static HTML in the theme's `frontend/` folder: `frontend/i
 | Paragraph text | ACF **Textarea** (`new_lines: ""`) | Page edit screen | `nl2br( esc_html() )` |
 | Text with bold, italics or links | ACF **WYSIWYG** (basic toolbar, `media_upload: 0`) | Page edit screen | `wp_kses_post()` |
 | **Button or text link** | ACF **Link** (`return_format: array`). One field gives **Link Text**, **URL** and **Open in a new tab**. | Page edit screen | `acme_the_link()` |
-| Image | ACF **Image** (`return_format: id`) | Page edit screen | `wp_get_attachment_image()` |
-| Repeated cards, stats, steps, logos | ACF **Repeater** (PRO), with sub fields for each element of one card and `min`/`max` from the design | Page edit screen | `foreach` |
+| Image, including section backgrounds | ACF **Image** (`return_format: id`), with the design's image imported and set (§6.7) | Page edit screen | `wp_get_attachment_image()`, or a CSS custom property for a true background (§6.7) |
+| Repeated cards, stats, steps, logos | ACF **Repeater** (PRO), with sub fields for each element of one card and `min`/`max` from the design. Every row from the design is filled in, words and images (§6.7). | Page edit screen | `foreach` |
 | Hand-picked posts (featured news) | ACF **Relationship** (`return_format: id`, `min`/`max`) | Page edit screen | one `WP_Query` with `post__in` (§8.1) |
 | Latest posts or events | `WP_Query` in the page class. The heading, intro and "view all" link are fields. | Page edit screen | §6.2 |
 | Video | ACF **oEmbed** or **URL** | Page edit screen | `wp_oembed_get()` / `esc_url()` |
 | Form | ACF **Text** holding a form plugin's shortcode | Page edit screen | `do_shortcode()` |
-| Header and footer text, contact details, social links, logos | Customizer (§5.8) | Appearance → Customize | `acme_mod()` |
+| Header and footer text, contact details, social links, logos | Customizer (§5.8). The header logo is `custom_logo`; logos are imported and set (§6.7). | Appearance → Customize | `acme_mod()`, `the_custom_logo()` |
 | Navigation links | Menu location (§5.9) | Appearance → Menus | `wp_nav_menu()` |
-| Decorative shapes, patterns, UI icons | Theme files in `assets/images/` (not content) | n/a | `<img>` with width, height and `alt=""` |
+| Decorative shapes, patterns, UI icons that never change | Theme files in `assets/images/` (not content) | n/a | `<img>` with width, height and `alt=""` |
 | Interface wording ("Read more", "No results", aria labels) | Translatable strings, e.g. `esc_html_e()`. Make them Customizer settings only if the user asks. | Translation files | `esc_html_e()` |
 
 **Buttons always have two inputs, a label and a link.** Use one ACF Link field per button. An empty Link field means the button isn't rendered. Never hard-code either part, and never render `href="#"`. Themes that already use separate text and URL fields keep them, because the data is already saved, and render the button only when both are filled.
@@ -1991,7 +2016,7 @@ The design arrives as static HTML in the theme's `frontend/` folder: `frontend/i
 **Conversion steps for one page:**
 1. **Inventory.** For each section of the HTML file, list every text, button or link, image and repeated item. Name the fields `{section}_{element}` (`hero_title`, `hero_button`, `stats_items`). Include this inventory in your report.
 2. **Shared parts first.** Move the header and footer markup into `header.php`, `footer.php` and `_partials/` once. Their content comes from the Customizer and menus.
-3. **Field group.** Create one field group per page template in `acf-json/` (§6.5), with one tab per section, in page order. Give every field instructions, and use the design's own text as the `default_value`.
+3. **Field group.** Create one field group per page template in `acf-json/` (§6.5), with one tab per section, in page order. Give every field instructions, and use the design's own text as the `default_value`. Then fill every field on the page with the design's words and images, repeater rows included (§6.7). A `default_value` alone isn't enough: it isn't saved, and repeaters and images have none.
 4. **Getter.** Add `get_contents( $page_id )` to the page class. It returns every field with a typed fallback.
 5. **Template part.** Paste the HTML section, keeping its classes and structure. Replace each text node and each `href`, `src` and `alt` with escaped field output, images with `wp_get_attachment_image( $id, $size, false, array( 'class' => '…original classes…' ) )`, and repeated items with loops. Render each section only when it has content.
 6. **Assets.** Enqueue the page's JS from the page class only (§8.4). Replace inline `style=""` attributes with classes.
@@ -2030,22 +2055,22 @@ In `template-parts/content-home.php`:
 
 defined( 'ABSPATH' ) || exit;
 
-$acme_c = Acme\Pages\Homepage::get_instance()->get_contents( get_queried_object_id() );
+$acme_contents = Acme\Pages\Homepage::get_instance()->get_contents( get_queried_object_id() );
 ?>
-<?php if ( $acme_c['hero_title'] || $acme_c['hero_button'] ) : ?>
+<?php if ( $acme_contents['hero_title'] || $acme_contents['hero_button'] ) : ?>
 	<section class="hero">
-		<?php echo wp_get_attachment_image( $acme_c['hero_image'], 'acme-hero', false, array( 'class' => 'hero__bg', 'loading' => false, 'fetchpriority' => 'high', 'alt' => '' ) ); ?>
-		<h1 class="hero__title"><?php echo esc_html( $acme_c['hero_title'] ); ?></h1>
-		<?php if ( $acme_c['hero_text'] ) : ?>
-			<p class="hero__text"><?php echo nl2br( esc_html( $acme_c['hero_text'] ) ); ?></p>
+		<?php echo wp_get_attachment_image( $acme_contents['hero_image'], 'acme-hero', false, array( 'class' => 'hero__bg', 'loading' => false, 'fetchpriority' => 'high', 'alt' => '' ) ); ?>
+		<h1 class="hero__title"><?php echo esc_html( $acme_contents['hero_title'] ); ?></h1>
+		<?php if ( $acme_contents['hero_text'] ) : ?>
+			<p class="hero__text"><?php echo nl2br( esc_html( $acme_contents['hero_text'] ) ); ?></p>
 		<?php endif; ?>
-		<?php acme_the_link( $acme_c['hero_button'], 'btn btn--primary' ); ?>
+		<?php acme_the_link( $acme_contents['hero_button'], 'btn btn--primary' ); ?>
 	</section>
 <?php endif; ?>
 
-<?php if ( $acme_c['stats_items'] ) : ?>
+<?php if ( $acme_contents['stats_items'] ) : ?>
 	<ul class="stats">
-		<?php foreach ( $acme_c['stats_items'] as $acme_item ) : ?>
+		<?php foreach ( $acme_contents['stats_items'] as $acme_item ) : ?>
 			<li class="stats__item">
 				<span class="stats__number"><?php echo esc_html( $acme_item['number'] ); ?></span>
 				<span class="stats__label"><?php echo esc_html( $acme_item['label'] ); ?></span>
@@ -2096,7 +2121,7 @@ Write field groups as JSON files in `acf-json/`, one file per group, named `{gro
 **Tell the user** after adding or changing field groups:
 
 > 1. Open the page in **Pages → Edit**. For a new template, choose it under **Template** in the page settings first. The new fields appear below the editor, grouped in tabs.
-> 2. Fill in each tab, then click **Update**.
+> 2. The fields are already filled with the design's words and images. Change what you need in each tab, then click **Update**.
 > 3. To change the field groups in ACF's own screen, go to **ACF → Field Groups**, choose **Sync available**, and click **Sync**. ACF's screens are hidden on production by design (§5.5).
 
 ### 6.6 Design from Figma or Canva (MCP)
@@ -2126,7 +2151,7 @@ Use this section when the design comes from a connected design tool instead of `
 - **Generated code is reference only,** like `frontend/`. Figma's MCP usually returns React with Tailwind. Rewrite it as PHP templates with escaped field output (§6.2), or as core-block patterns. Never commit JSX, absolute positioning or fixed pixel widths copied from a frame. Build the layout's intent with flex or grid instead.
 - **Design-tool asset URLs expire.** Download every image you use.
   - Decorative images go into `assets/images/`. Export them at twice the largest size they render at, and give the width and height.
-  - Content images belong in the Media Library, not theme files. Save them in `frontend/images/` (reference only) and list them in your report, so the editor can upload them into the fields. Import them with `wp media import` only if WP-CLI is available and the user agrees.
+  - Content images belong in the Media Library, not theme files. Save them in `frontend/images/`, then import them and set them on their fields as in §6.7.
 - **Fonts:** take the family names from the variables and self-host `.woff2` files (§8.6). If you can't confirm a font is licensed for web use, ask before adding it.
 - **Skip** hidden layers, unused frames and pages marked as drafts or work in progress. Ask if you're not sure.
 - **States the design lacks:** designs often have no focus, hover, error or empty states. Add ones that meet §13, and list them in your report.
@@ -2147,8 +2172,231 @@ Use this section when the design comes from a connected design tool instead of `
    - the frame-to-template map;
    - the tokens you extracted;
    - the field inventory;
-   - the content images the editor must upload;
+   - the words and images filled in, and where each is set (§6.7);
    - any differences from the design, any states you added, and anything you couldn't verify.
+
+### 6.7 Fill the fields from `frontend/`: words and images
+
+Every field, setting and menu you create is filled with the design's own content: the words from the HTML and its images, imported into the Media Library. The site then looks like the design as soon as a page is built, and the editor changes content in wp-admin instead of typing it in from scratch. This covers `frontend/` and content read from a design tool (§6.6), in both modes. Do it in the task that builds the part: the header, footer, menus, logos and site icon in T1, and each page's content in its page task.
+
+**Words.** Copy the text exactly as the HTML has it. Don't rewrite, shorten or "improve" it. Trim the whitespace that comes from indentation.
+
+| In the HTML | Filled into |
+|---|---|
+| Heading, label, short text | the Text field |
+| Paragraphs | the Textarea field, paragraphs separated by a blank line |
+| Text with bold, italics or links | the WYSIWYG field, keeping only the `<strong>`, `<em>`, `<a>` and `<br>` tags |
+| Button or link | the Link field: `array( 'title' => …, 'url' => …, 'target' => '' )`. Use `_blank` only where the HTML has `target="_blank"`. Turn links to other `frontend/` pages into the matching WordPress page URL (`get_permalink()`). Leave `#` or empty links empty, and list them in the report. |
+| Every repeated item (card, stat, step, slide, logo) | one repeater row each, with all its sub fields, in the HTML's order |
+| Header and footer text, contact details, social links | their Customizer settings (`set_theme_mod()`) |
+| Navigation links | a menu assigned to the location: `wp menu create "Primary"`, `wp menu item add-post` for pages that exist and `wp menu item add-custom` for other links, then `wp menu location assign` |
+| Page title | the page's own title |
+
+Placeholder text in the design (lorem ipsum, "Your title here") is filled in as it is and listed in the report, so the user knows to replace it.
+
+**Sort the images** in the inventory (§6.4 step 1):
+
+| Image | Goes to | Set as |
+|---|---|---|
+| Header logo | Media Library | `custom_logo` theme mod (classic) or the Site Logo block (block) |
+| Other logos: footer, light or dark version | Media Library | its Customizer image setting (§5.8), as an attachment ID |
+| Site icon (square, at least 512 × 512 px) | Media Library | the `site_icon` option. If the design has none, say so. |
+| Hero, banner and section backgrounds | Media Library | the section's ACF Image field |
+| Images inside repeated items: cards, team photos, partner logos, gallery, feature-card icons | Media Library | the image sub field of each repeater row |
+| Featured images of sample posts | Media Library | the post's featured image |
+| Decorative shapes, patterns, arrows, UI icons that never change | `assets/images/` | a theme file, not imported |
+
+When you can't tell whether an editor would change an image, treat it as content and import it.
+
+**Alt text:**
+- take it from the HTML's `alt`;
+- if an informative image has none, write one from what it shows and list it in the report so the user can check it;
+- decorative images keep `alt=""`.
+
+**SVG icons.** WordPress refuses SVG uploads, because an SVG can carry scripts. Ask which the user prefers:
+- **A (recommended):** keep the SVGs as theme files in `assets/images/icons/`. Editors pick one per card from an ACF **Select** field of icon names.
+- **B:** convert them to PNG or WebP and import them like any image.
+- **C:** install the **Safe SVG** plugin, which cleans uploaded SVGs, with the user's permission. Never allow SVG through the `upload_mimes` filter alone.
+
+**When to fill.** Check the environment first: `wp eval 'echo wp_get_environment_type();'`.
+- **`local` or `development`:** fill and import without asking, then report.
+- **`staging` or `production`:** ask first.
+- **The page must exist.** Create it if needed (`wp post create --post_type=page --post_status=publish --post_title="Home" --porcelain`). For the homepage, ask before changing **Settings → Reading**.
+
+**Never overwrite an editor's work, and never import twice:**
+- every imported attachment stores its source path in the `_acme_source_file` meta, and an import looks that up first and reuses the attachment;
+- a field, theme mod or option is set only while it's empty;
+- running the seed again changes nothing that already has a value.
+
+**The seed script** fills the words and images together. Write one per task in `docs/seed/` (ignored by Git, §3.6), named after the task, for example `docs/seed/t2-homepage.php`. Run it from the theme folder with `wp eval-file docs/seed/t2-homepage.php`. Use field **keys**, not names, so ACF finds the field on a page that has no values yet.
+
+```php
+<?php
+/**
+ * T2 seed: fills the homepage's fields with the design's words and images, where they're empty.
+ * Safe to run again. Run from the theme folder: wp eval-file docs/seed/t2-homepage.php
+ *
+ * @package Acme
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+require_once ABSPATH . 'wp-admin/includes/file.php';
+require_once ABSPATH . 'wp-admin/includes/media.php';
+require_once ABSPATH . 'wp-admin/includes/image.php';
+
+/**
+ * Imports an image from the theme folder once, and returns its attachment ID.
+ *
+ * @param string $relative_path Path from the theme folder, for example "frontend/images/hero.jpg".
+ * @param string $alt_text      Alt text. Empty for decorative images.
+ * @return int Attachment ID, or 0 on failure.
+ */
+function acme_seed_image( $relative_path, $alt_text ) {
+	$existing_ids = get_posts(
+		array(
+			'post_type'      => 'attachment',
+			'post_status'    => 'inherit',
+			'meta_key'       => '_acme_source_file',
+			'meta_value'     => $relative_path,
+			'fields'         => 'ids',
+			'posts_per_page' => 1,
+		)
+	);
+	if ( $existing_ids ) {
+		return (int) $existing_ids[0];
+	}
+
+	$source_file = get_theme_file_path( $relative_path );
+	if ( ! is_readable( $source_file ) ) {
+		WP_CLI::warning( "Not found: {$relative_path}" );
+		return 0;
+	}
+
+	// media_handle_sideload() moves the file it gets, so give it a copy.
+	$temporary_file = wp_tempnam( $source_file );
+	copy( $source_file, $temporary_file );
+
+	$attachment_id = media_handle_sideload(
+		array(
+			'name'     => wp_basename( $source_file ),
+			'tmp_name' => $temporary_file,
+		),
+		0
+	);
+	if ( is_wp_error( $attachment_id ) ) {
+		wp_delete_file( $temporary_file );
+		WP_CLI::warning( "{$relative_path}: " . $attachment_id->get_error_message() );
+		return 0;
+	}
+
+	update_post_meta( $attachment_id, '_wp_attachment_image_alt', $alt_text );
+	update_post_meta( $attachment_id, '_acme_source_file', $relative_path );
+	WP_CLI::log( "Imported {$relative_path} as {$attachment_id}" );
+
+	return (int) $attachment_id;
+}
+
+/**
+ * Sets an ACF field only while it's empty, so an editor's changes are kept.
+ *
+ * @param string $field_key ACF field key.
+ * @param mixed  $value     Value to set.
+ * @param int    $post_id   Post ID.
+ */
+function acme_seed_field( $field_key, $value, $post_id ) {
+	if ( ! get_field( $field_key, $post_id, false ) ) {
+		update_field( $field_key, $value, $post_id );
+	}
+}
+
+$front_page_id = (int) get_option( 'page_on_front' );
+if ( ! $front_page_id ) {
+	WP_CLI::error( 'No homepage is set in Settings → Reading.' );
+}
+
+if ( ! get_theme_mod( 'custom_logo' ) ) {
+	set_theme_mod( 'custom_logo', acme_seed_image( 'frontend/images/logo.png', get_bloginfo( 'name' ) ) );
+}
+
+// Hero: words from frontend/index.html, exactly as written there.
+acme_seed_field( 'field_home_hero_title', 'Welcome to the alumni network', $front_page_id );
+acme_seed_field( 'field_home_hero_text', 'Stay in touch with your batch, find events and share news.', $front_page_id );
+acme_seed_field(
+	'field_home_hero_button',
+	array(
+		'title'  => 'Join the network',
+		'url'    => home_url( '/join/' ),
+		'target' => '',
+	),
+	$front_page_id
+);
+acme_seed_field( 'field_home_hero_image', acme_seed_image( 'frontend/images/hero.jpg', '' ), $front_page_id );
+
+// Stats: one row per item in the HTML, in order.
+acme_seed_field(
+	'field_home_stats_items',
+	array(
+		array(
+			'field_home_stats_number' => '2,400+',
+			'field_home_stats_label'  => 'Alumni',
+		),
+		array(
+			'field_home_stats_number' => '35',
+			'field_home_stats_label'  => 'Chapters',
+		),
+	),
+	$front_page_id
+);
+
+acme_seed_field(
+	'field_home_partners_items',
+	array(
+		array(
+			'field_home_partners_logo' => acme_seed_image( 'frontend/images/partner-education.png', 'Ministry of Education' ),
+			'field_home_partners_name' => 'Ministry of Education',
+		),
+		array(
+			'field_home_partners_logo' => acme_seed_image( 'frontend/images/partner-health.png', 'Ministry of Health' ),
+			'field_home_partners_name' => 'Ministry of Health',
+		),
+	),
+	$front_page_id
+);
+
+WP_CLI::success( 'Homepage words and images are in place.' );
+```
+
+- **Fill whole rows.** Every sub field of every row: words, links and images, so each section looks complete.
+- **Customizer text** uses the same rule: `set_theme_mod()` only when `get_theme_mod()` is empty.
+- **The site icon** uses the same pattern: `update_option( 'site_icon', … )` only when `get_option( 'site_icon' )` is empty.
+- **Without WP-CLI,** the seed can't run. Ask the user to install it (recommended). Otherwise give them the field inventory with each field's text and image file, so they fill the fields by hand. Never add an importer that runs on page loads or theme activation.
+- **"Error establishing a database connection" from WP-CLI:** the local server's database isn't running, so ask the user to start it. On XAMPP or MAMP, WP-CLI may also use a different PHP from the web server. Run it with the stack's PHP (`WP_CLI_PHP=/Applications/XAMPP/xamppfiles/bin/php wp …`) or set `DB_HOST` to `127.0.0.1`, after asking.
+
+**Output in templates:**
+- **Any image, backgrounds included:** prefer an `<img>` from `wp_get_attachment_image()`. Place it behind the content with `object-fit: cover`, so it gets `srcset`, lazy loading and alt text. Give the hero image `fetchpriority="high"` and no lazy loading (§8).
+- **When the CSS needs a real `background-image`** (a repeating pattern, a fixed background): pass the URL as a CSS custom property. This is the one inline `style` this skill allows. `esc_url()` removes quotes, so the URL can't break out of the CSS string.
+
+  ```php
+  <?php $acme_banner_url = wp_get_attachment_image_url( $acme_contents['banner_image'], 'acme-hero' ); ?>
+  <section class="banner"<?php if ( $acme_banner_url ) : ?> style="<?php echo esc_attr( '--acme-banner-image: url("' . esc_url( $acme_banner_url ) . '")' ); ?>"<?php endif; ?>>
+  ```
+
+  ```css
+  .banner { background-image: var(--acme-banner-image, none); }
+  ```
+
+- **Header logo:** `the_custom_logo()`, with the site name as text when no logo is set.
+- **Never** point a template at an image in `frontend/`, and never hard-code a Media Library URL or attachment ID in a template.
+
+**Block themes:**
+- The logo and site icon are imported and set the same way, and the Site Logo block shows them.
+- Images in patterns stay as theme files (`get_theme_file_uri( 'assets/images/…' )`), because attachment IDs differ between sites.
+- When you create this site's pages from those patterns, use the imported images and their IDs in the page content.
+
+**Report** what was filled (page, field, value or attachment ID), the empty links and placeholder text you found, and any field you couldn't fill. Then tell the user:
+
+> The pages already show the design's words and images. The images are in **Media → Library**. To change text, open the page and edit the fields in each tab. To change one, open the page (or **Appearance → Customize** for logos), click the image field, and choose **Remove** then **Add Image**. When the site moves to the live server, move the database and the `wp-content/uploads/` folder with it. A migration plugin does both.
 
 ## 7. Security
 
@@ -2368,9 +2616,15 @@ Escape theme mods on output like any other data: `echo esc_html( acme_mod( 'acme
 
 - Before adding a rewrite rule, check whether core already provides it. Pages already accept `/page/N/`, and CPT archives get pagination through `has_archive`.
 - Add custom rules on `init`, and flush only on `after_switch_theme`. Never flush at runtime.
-- **Remind the user to save permalinks** after any task that adds or changes post types, taxonomies, rewrite rules or WooCommerce pages, and after activating the theme:
+- **Set permalinks to "Post name" in T1** (`/%postname%/`), so URLs read `/events/` instead of `/?page_id=12`.
+  - Check first: `wp option get permalink_structure`.
+  - If it's empty (plain permalinks) on a new or local site, set it without asking: `wp rewrite structure '/%postname%/'`, then `wp rewrite flush`.
+  - If a different structure is already set, or the site is live, ask first: changing it changes every post's URL, and old links break unless redirects are added.
+  - On Apache (XAMPP, MAMP, most shared hosts), WordPress needs a writable `.htaccess` in the site root for pretty URLs. If WP-CLI can't write it, the user's save in the admin does (below).
+  - Without WP-CLI, ask the user to choose **Post name** in the reminder below.
+- **Remind the user to save permalinks twice** after T1, after activating the theme, and after any task that adds or changes post types, taxonomies, rewrite rules or WooCommerce pages:
 
-  > Go to **Settings → Permalinks** and click **Save Changes**. You don't need to change anything. This refreshes WordPress's URL rules, so new pages, post types and archives don't show "Page not found".
+  > Go to **Settings → Permalinks**, check that **Post name** is selected, and click **Save Changes**. Then click **Save Changes** a second time. You don't need to change anything else. Saving refreshes WordPress's URL rules and rewrites `.htaccess`. The second save makes sure rules added by the theme and plugins on that same page load are included, so new pages, post types and archives don't show "Page not found".
 
 ---
 
@@ -2401,7 +2655,7 @@ Write `docs/scope.md` first (§0.3) and ask about tests (§0.4). Steps 1–4 bel
 2. Create `app/PostTypes/{Type}.php` with a `POST_TYPE` constant and add it to `PostTypes\Init`.
 3. Add `archive-{type}.php` and `template-parts/single/content-{type}.php` if it has public views.
 4. Shared queries for the type go in this class, bounded and using `format_*()`.
-5. Resave permalinks once, or switch themes, to trigger the `after_switch_theme` flush. Never call `flush_rewrite_rules()` in code paths that run per request.
+5. Save permalinks twice (§8.7), or switch themes, to trigger the `after_switch_theme` flush. Never call `flush_rewrite_rules()` in code paths that run per request.
 
 ### 9.4 Add an endpoint
 
@@ -2515,8 +2769,9 @@ Run this before reporting any task as done. Report each failed item with the com
 11d. **Security review:** §11.2 was run for this task. Every finding is fixed, or recorded in `docs/scope.md` as an accepted risk.
 11e. **Names:** no single-letter or vague variable names in PHP or JS (§3.2).
 11f. **Repository:** `.gitignore` has the §3.6 entries, and `wp-config.php`, `.env` and keys aren't tracked (`git ls-files`).
+11g. **Content and setup:** every field, Customizer setting and menu the task created is filled with the design's words and images (§6.7). Content images are in the Media Library with alt text, and no template loads an image from `frontend/`. On a local site, `WP_ENVIRONMENT_TYPE` is set (§3.6) and permalinks are **Post name** (§8.7).
 12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate. `screenshot.png` exists in the theme root and is 1200 × 900 (§3.5). If an existing one is out of date or the wrong size, you asked the user before replacing it, and left it if they said no.
-13. **Report:** update `docs/scope.md` (task status, field inventory, decisions, new tasks), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If the task needs it, remind the user to save permalinks (§8.7). If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1).
+13. **Report:** update `docs/scope.md` (task status, field inventory, decisions, new tasks), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If the task needs it, remind the user to save permalinks twice, with **Post name** selected (§8.7). If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1).
 
 14. **Second-model review:** done where §11.1 requires it, with confirmed findings fixed and items 1–11 re-run afterwards.
 
@@ -2928,7 +3183,7 @@ If the design comes from Figma or Canva, take the input steps from §6.6 first.
 
 1. Inventory the sections as in §6.4 step 1.
 2. **Design tokens.** Put colours, fonts, font sizes, spacing and content widths from the design's CSS into `theme.json` (§12.2).
-3. **Chrome.** The header and footer become `parts/header.html` and `parts/footer.html`. Use Site Logo, Navigation and Social Links blocks, with contact details as Paragraph blocks.
+3. **Chrome.** The header and footer become `parts/header.html` and `parts/footer.html`. Use Site Logo, Navigation and Social Links blocks, with contact details as Paragraph blocks. Import the logo and site icon, and fill the Navigation block with the design's links (§6.7).
 4. **Sections.** Each static section becomes a pattern of core blocks (§12.3). Sections with live data or complex behaviour become a custom block (§12.4). Repeated cards become Columns, or a Query Loop when the cards are posts.
 5. **Templates.** `templates/front-page.html` or `page-{name}.html` holds the header part, `core/post-content` (and any query blocks) and the footer part. Starter patterns provide the page's sections.
 6. **Styling.** Match the design with `theme.json` and block supports first. Add per-block CSS with `wp_enqueue_block_style( 'core/{block}', array( 'handle' => 'acme-{block}', 'src' => …, 'path' => … ) )`, which loads only when that block is on the page. For anything left over, use a custom class name on the block.
@@ -2953,7 +3208,7 @@ Don't build Customizer settings in a block theme.
 >    - **Patterns → Template parts:** header and footer text, logo, social links.
 > 3. **Build a page:** in **Pages → Add New**, pick the matching starter pattern (for example "Home hero"). Then click any text or button to edit it. The button's link is in the toolbar's link icon.
 > 4. **Change colours and fonts** in **Appearance → Editor → Styles**.
-> 5. **Save permalinks** after activating the theme or adding post types: **Settings → Permalinks → Save Changes**.
+> 5. **Save permalinks twice** after activating the theme or adding post types: in **Settings → Permalinks**, check that **Post name** is selected, click **Save Changes**, then click it again.
 > 6. **After a theme update:** templates you've edited in the Site Editor are saved in the database and override the theme's files. To get the updated version from the theme, open the template and choose **Reset** (this discards your edits to it).
 
 ### 12.8 Block-mode checklist additions
@@ -3461,7 +3716,7 @@ WordPress has no middleware stack. These hooks do the same job:
 | Authentication | Cookie plus the `wp_rest` nonce for the site's own JS. **Application Passwords** (core, HTTPS only) for outside apps, tied to a user with only the capabilities it needs. Never invent your own token scheme. |
 | Authorization | `permission_callback` on every route (§7.4) |
 | Validation and sanitizing | The route's `args` schema: `type`, `enum`, `minimum`, `maximum`, `maxLength`, `pattern`, `validate_callback`, `sanitize_callback` |
-| Checks shared by every route: rate limits, blocking | The `rest_request_before_callbacks` filter. It runs after the route is matched and before `permission_callback`. Limit it to your own namespace. |
+| Checks shared by every route: rate limits, blocking | The `rest_request_before_callbacks` filter. It runs after the route is matched and its `args` are validated, and before `permission_callback`. A failed validation arrives as a `WP_Error` in `$response`: count the request anyway, then return that error. Limit it to your own namespace. |
 | Response headers: rate-limit state, `Cache-Control` | The `rest_post_dispatch` filter |
 | CORS | Leave WordPress's default for the site's own JS. For outside browser apps, allow only listed origins. |
 
@@ -3469,6 +3724,7 @@ WordPress has no middleware stack. These hooks do the same job:
 - **Responses:** return only the fields the caller needs. Never return raw post or user objects, emails, or internal IDs it doesn't need.
 - **Errors:** errors say what was wrong with the request, not how the server works: no SQL, paths or stack traces.
 - **Writes:** need a capability check, plus a nonce for cookie auth. A write that may be retried takes an idempotency key, so it doesn't happen twice.
+- **Public writes by logged-out visitors** (contact forms, donations, guest checkout): a nonce is not a control here. WordPress skips the nonce check when no one is logged in, and nonces in fully cached pages expire after 12 to 24 hours and then fail with 403. Protect these routes with strict `args`, server-side amounts and items, the rate limit and an idempotency key. Don't print nonces into pages that a page cache serves to everyone.
 - **Webhooks you receive:** verify the sender's signature with `hash_equals()` and reject old timestamps before doing anything. Then answer quickly, and do slow work in a scheduled event.
 - **Public reads:** paginate them with a `per_page` maximum, and send `Cache-Control` where the data allows.
 
@@ -3530,13 +3786,25 @@ class ApiMiddleware {
 	 * @return WP_HTTP_Response|WP_Error|mixed
 	 */
 	public function limit_request( $response, $handler, $request ) {
-		$namespace_prefix = '/' . ACME_REST_NAMESPACE . '/';
-		if ( is_wp_error( $response ) || 0 !== strpos( $request->get_route(), $namespace_prefix ) ) {
+		// One request can dispatch several (batch requests), so start clean each time.
+		$this->rate_state = null;
+
+		if ( ! self::is_own_route( $request ) ) {
 			return $response;
 		}
 
-		$bucket        = in_array( $request->get_method(), array( 'GET', 'HEAD' ), true ) ? 'read' : 'write';
-		$limit         = (int) apply_filters( 'acme_rest_rate_limit', self::LIMITS[ $bucket ], $bucket, $request );
+		$bucket = in_array( $request->get_method(), array( 'GET', 'HEAD' ), true ) ? 'read' : 'write';
+
+		/**
+		 * Filters the limit for this request. Return 0 to skip limiting, for example
+		 * on a webhook route that verifies the sender's signature (§16.2).
+		 */
+		$limit = (int) apply_filters( 'acme_rest_rate_limit', self::LIMITS[ $bucket ], $bucket, $request );
+		if ( $limit <= 0 ) {
+			return $response;
+		}
+
+		// Count requests that failed validation too: $response may already be a WP_Error.
 		$request_count = RateLimiter::hit( $bucket, self::WINDOW_SECONDS );
 
 		$this->rate_state = array(
@@ -3564,7 +3832,7 @@ class ApiMiddleware {
 	 * @return WP_HTTP_Response
 	 */
 	public function add_rate_headers( $response, $server, $request ) {
-		if ( null === $this->rate_state || ! $response instanceof WP_HTTP_Response ) {
+		if ( null === $this->rate_state || ! $response instanceof WP_HTTP_Response || ! self::is_own_route( $request ) ) {
 			return $response;
 		}
 
@@ -3575,6 +3843,17 @@ class ApiMiddleware {
 		}
 
 		return $response;
+	}
+
+	/**
+	 * Whether the request is for a route in the theme's REST namespace.
+	 *
+	 * @param WP_REST_Request $request Request.
+	 * @return bool
+	 */
+	private static function is_own_route( $request ) {
+		$namespace_prefix = '/' . ACME_REST_NAMESPACE . '/';
+		return 0 === strpos( $request->get_route(), $namespace_prefix );
 	}
 }
 ```
@@ -3603,21 +3882,44 @@ final class RateLimiter {
 	 * @return int
 	 */
 	public static function hit( $bucket, $window_seconds ) {
-		$window_start = (int) ( floor( time() / $window_seconds ) * $window_seconds );
-		$counter_key  = 'acme_rl_' . md5( $bucket . '|' . self::client_id() . '|' . $window_start );
+		$client_key = 'acme_rl_' . md5( $bucket . '|' . self::client_id() );
 
 		if ( wp_using_ext_object_cache() ) {
-			wp_cache_add( $counter_key, 0, self::CACHE_GROUP, $window_seconds );
-			return (int) wp_cache_incr( $counter_key, 1, self::CACHE_GROUP );
+			// The cache expires old windows by itself, so the window can be part of the key.
+			$window_start = (int) ( floor( time() / $window_seconds ) * $window_seconds );
+			$counter_key  = $client_key . '_' . $window_start;
+
+			if ( wp_cache_add( $counter_key, 1, self::CACHE_GROUP, $window_seconds ) ) {
+				return 1;
+			}
+			$request_count = wp_cache_incr( $counter_key, 1, self::CACHE_GROUP );
+			if ( false === $request_count ) {
+				// Evicted between add and incr: start the window again instead of failing open.
+				wp_cache_set( $counter_key, 1, self::CACHE_GROUP, $window_seconds );
+				return 1;
+			}
+			return (int) $request_count;
 		}
 
-		$request_count = (int) get_transient( $counter_key ) + 1;
-		set_transient( $counter_key, $request_count, $window_seconds );
-		return $request_count;
+		// Transients: one row per client, reused across windows, so wp_options doesn't grow
+		// by a row for every window.
+		$current_time = time();
+		$counter      = get_transient( $client_key );
+		if ( ! is_array( $counter ) || $current_time - (int) $counter['started'] >= $window_seconds ) {
+			$counter = array(
+				'started' => $current_time,
+				'count'   => 0,
+			);
+		}
+		++$counter['count'];
+		set_transient( $client_key, $counter, $window_seconds );
+
+		return (int) $counter['count'];
 	}
 
 	/**
-	 * Identifies the client: the user ID when logged in, otherwise the connecting IP.
+	 * Identifies the client: the user ID when logged in, otherwise the visitor's IP.
+	 * IPv6 addresses are grouped by their /64 network, because one visitor can use many.
 	 *
 	 * @return string
 	 */
@@ -3628,16 +3930,49 @@ final class RateLimiter {
 		}
 
 		$remote_address = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-		$client_ip      = filter_var( $remote_address, FILTER_VALIDATE_IP ) ? $remote_address : 'unknown';
+		$connecting_ip  = filter_var( $remote_address, FILTER_VALIDATE_IP ) ? $remote_address : 'unknown';
+		$client_ip      = (string) apply_filters( 'acme_rate_limit_client_ip', $connecting_ip );
 
-		return 'ip:' . (string) apply_filters( 'acme_rate_limit_client_ip', $client_ip );
+		if ( filter_var( $client_ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
+			$client_ip = bin2hex( substr( (string) inet_pton( $client_ip ), 0, 8 ) ) . '/64';
+		}
+
+		return 'ip:' . $client_ip;
+	}
+
+	/**
+	 * Returns the visitor's IP from X-Forwarded-For, but only when the request comes
+	 * from a trusted proxy. Hooked to `acme_rate_limit_client_ip` on sites behind one.
+	 *
+	 * @param string $connecting_ip The address that connected to the server.
+	 * @return string
+	 */
+	public static function forwarded_client_ip( $connecting_ip ) {
+		$trusted_proxies = defined( 'ACME_TRUSTED_PROXIES' ) ? (array) ACME_TRUSTED_PROXIES : array();
+		if ( ! in_array( $connecting_ip, $trusted_proxies, true ) || empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
+			return $connecting_ip;
+		}
+
+		// The trusted proxy adds the visitor's address at the end of the list.
+		$forwarded_chain = explode( ',', sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) );
+		$visitor_ip      = trim( (string) end( $forwarded_chain ) );
+
+		return filter_var( $visitor_ip, FILTER_VALIDATE_IP ) ? $visitor_ip : $connecting_ip;
 	}
 }
 ```
 
 - **Limits:** start at 60 reads and 10 writes per minute per client. Lower them for logins, forms and anything that sends email, and tune them with the `acme_rest_rate_limit` filter.
-- **Client IP:** only `REMOTE_ADDR` is trusted. Behind a proxy or CDN, read the forwarded header through `acme_rate_limit_client_ip` only when the request really comes from that proxy. Otherwise anyone can fake their IP.
-- **Without a persistent object cache,** counters are transients, so every API request writes to the database. That is the one write-on-GET this skill allows. Tell the user: for busy sites, add Redis or Memcached, or a server or CDN limit (nginx `limit_req`, Cloudflare rules).
+- **Webhooks:** a payment provider sends bursts of webhook calls from a few addresses, and the limit runs before the signature check. Return `0` from `acme_rest_rate_limit` for the webhook route, or give it a high limit, and rely on the signature and timestamp checks (§16.2).
+- **Client IP behind a proxy, CDN or load balancer** (most managed hosts):
+  - `REMOTE_ADDR` is then the proxy's address. Every logged-out visitor shares one counter, and the whole site starts getting 429 errors. Check this before going live, and record it in the scope.
+  - Fix it by hooking `RateLimiter::forwarded_client_ip()` to `acme_rate_limit_client_ip`, and by defining `ACME_TRUSTED_PROXIES` in `wp-config.php` with the proxy addresses from the host.
+  - Never read `X-Forwarded-For` without the trusted-proxy check, because anyone can send that header and pick their own IP.
+  - On Cloudflare, use `CF-Connecting-IP` instead, again only from Cloudflare's published addresses.
+- **Without a persistent object cache,** counters are transients, so every API request writes to the database. That is the one write-on-GET this skill allows.
+  - There is one row per visitor IP. Expired rows stay until WordPress's daily cleanup, so a flood from many IPs grows `wp_options` for a day.
+  - The read and the write aren't atomic, so bursts of parallel requests can be undercounted.
+  - Tell the user: for busy or public APIs, add Redis or Memcached, or a server or CDN limit (nginx `limit_req`, Cloudflare rules).
 - **Tests (if on):** cover a 429 once the limit is passed, and the headers.
 
 ---
@@ -3665,8 +4000,9 @@ Ask whether to build it as a plugin or in the theme (§18). Recommend a plugin, 
 
 - **Never handle card numbers.** Use the provider's hosted checkout page or its own card fields, so card data goes from the browser straight to the provider.
 - **Work out the amount, currency and item on the server,** from your own data. Never take them from the request.
-- **Create payment sessions server-side,** from a REST route with a nonce and rate limits (§15).
+- **Create payment sessions server-side,** from a REST route with strict `args` and rate limits (§15). A nonce adds nothing for logged-out payers, such as donors or guest shoppers (§15.2). The protection is the server-side amount and item, the rate limit, and the provider's idempotency key.
 - **Mark a payment as paid only from a verified webhook,** never from the browser's return redirect. Verify the signature (the provider's SDK, or HMAC with `hash_equals()`), reject old timestamps, and store processed event IDs so a repeated webhook does nothing.
+- **Don't rate-limit the webhook route with the shared limits.** Providers retry and send bursts from a few addresses, and a 429 delays or drops payment confirmations. Exempt the route through `acme_rest_rate_limit` (§15.3), because the signature check protects it.
 - **Store only what you need:** the reference, amount, status and provider ID. Never store card data.
 - **Remote calls:** use `wp_remote_post()` with a timeout and handle errors. Log failures without keys or personal data.
 
@@ -3698,17 +4034,6 @@ class Settings {
 	public const OPTION = 'acme_payments';
 
 	/**
-	 * Field labels, keyed by field name.
-	 */
-	private const FIELDS = array(
-		'publishable_key_test' => 'Publishable key (test)',
-		'secret_key_test'      => 'Secret key (test)',
-		'publishable_key_live' => 'Publishable key (live)',
-		'secret_key_live'      => 'Secret key (live)',
-		'webhook_secret'       => 'Webhook signing secret',
-	);
-
-	/**
 	 * Fields never shown back after saving.
 	 */
 	private const SECRET_FIELDS = array( 'secret_key_test', 'secret_key_live', 'webhook_secret' );
@@ -3722,10 +4047,35 @@ class Settings {
 	}
 
 	/**
+	 * Field labels, keyed by field name. Built here so they can be translated.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function field_labels() {
+		return array(
+			'publishable_key_test' => __( 'Publishable key (test)', 'acme-payments' ),
+			'secret_key_test'      => __( 'Secret key (test)', 'acme-payments' ),
+			'publishable_key_live' => __( 'Publishable key (live)', 'acme-payments' ),
+			'secret_key_live'      => __( 'Secret key (live)', 'acme-payments' ),
+			'webhook_secret'       => __( 'Webhook signing secret', 'acme-payments' ),
+		);
+	}
+
+	/**
+	 * Name of the wp-config.php constant that overrides a field.
+	 *
+	 * @param string $field_name Field name.
+	 * @return string
+	 */
+	private static function constant_name( $field_name ) {
+		return 'ACME_PAYMENTS_' . strtoupper( $field_name );
+	}
+
+	/**
 	 * Adds the settings page.
 	 */
 	public function add_page() {
-		add_options_page( __( 'Payments', 'acme' ), __( 'Payments', 'acme' ), 'manage_options', 'acme-payments', array( $this, 'render_page' ) );
+		add_options_page( __( 'Payments', 'acme-payments' ), __( 'Payments', 'acme-payments' ), 'manage_options', 'acme-payments', array( $this, 'render_page' ) );
 	}
 
 	/**
@@ -3744,23 +4094,57 @@ class Settings {
 	}
 
 	/**
-	 * Cleans submitted values. An empty secret field keeps the saved secret.
+	 * Cleans submitted values.
+	 *
+	 * - A field set by a constant keeps its saved value: its input isn't on the page.
+	 * - An empty secret keeps the saved secret, unless "Remove" is ticked.
+	 * - A value with spaces or control characters is rejected with a notice, never altered.
 	 *
 	 * @param mixed $input Submitted values.
 	 * @return array
 	 */
 	public function sanitize( $input ) {
 		$input          = is_array( $input ) ? $input : array();
-		$saved_settings = get_option( self::OPTION, array() );
-		$clean_settings = array(
-			'mode' => ( isset( $input['mode'] ) && 'live' === $input['mode'] ) ? 'live' : 'test',
-		);
+		$saved_settings = (array) get_option( self::OPTION, array() );
+		$remove_fields  = isset( $input['remove'] ) && is_array( $input['remove'] ) ? array_map( 'sanitize_key', $input['remove'] ) : array();
+		$clean_settings = array();
 
-		foreach ( array_keys( self::FIELDS ) as $field_name ) {
-			$submitted_value = isset( $input[ $field_name ] ) ? self::clean_key( $input[ $field_name ] ) : '';
-			$keeps_saved     = '' === $submitted_value && in_array( $field_name, self::SECRET_FIELDS, true );
+		if ( defined( self::constant_name( 'mode' ) ) ) {
+			$clean_settings['mode'] = (string) ( $saved_settings['mode'] ?? 'test' );
+		} else {
+			$clean_settings['mode'] = ( isset( $input['mode'] ) && 'live' === $input['mode'] ) ? 'live' : 'test';
+		}
 
-			$clean_settings[ $field_name ] = $keeps_saved ? (string) ( $saved_settings[ $field_name ] ?? '' ) : $submitted_value;
+		foreach ( self::field_labels() as $field_name => $field_label ) {
+			$saved_value = (string) ( $saved_settings[ $field_name ] ?? '' );
+			$is_secret   = in_array( $field_name, self::SECRET_FIELDS, true );
+
+			if ( defined( self::constant_name( $field_name ) ) ) {
+				$clean_settings[ $field_name ] = $saved_value;
+				continue;
+			}
+
+			if ( $is_secret && in_array( $field_name, $remove_fields, true ) ) {
+				$clean_settings[ $field_name ] = '';
+				continue;
+			}
+
+			// options.php has already unslashed the input.
+			$submitted_value = isset( $input[ $field_name ] ) && is_scalar( $input[ $field_name ] ) ? trim( (string) $input[ $field_name ] ) : '';
+
+			if ( '' !== $submitted_value && preg_match( '/[\s\x00-\x1F\x7F]/', $submitted_value ) ) {
+				add_settings_error(
+					self::OPTION,
+					'acme-payments-invalid-' . $field_name,
+					/* translators: %s: field label, such as "Secret key (live)". */
+					sprintf( __( '%s was not saved: it contains spaces or hidden characters. Copy it again from the provider.', 'acme-payments' ), $field_label )
+				);
+				$clean_settings[ $field_name ] = $saved_value;
+				continue;
+			}
+
+			$keeps_saved                   = $is_secret && '' === $submitted_value;
+			$clean_settings[ $field_name ] = $keeps_saved ? $saved_value : $submitted_value;
 		}
 
 		return $clean_settings;
@@ -3773,7 +4157,7 @@ class Settings {
 	 * @return string
 	 */
 	public static function get( $field_name ) {
-		$constant_name = 'ACME_PAYMENTS_' . strtoupper( $field_name );
+		$constant_name = self::constant_name( $field_name );
 		if ( defined( $constant_name ) ) {
 			return (string) constant( $constant_name );
 		}
@@ -3792,20 +4176,32 @@ class Settings {
 		$current_mode = self::get( 'mode' );
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'Payments', 'acme' ); ?></h1>
+			<h1><?php esc_html_e( 'Payments', 'acme-payments' ); ?></h1>
 			<form method="post" action="options.php">
 				<?php settings_fields( 'acme_payments' ); ?>
 				<table class="form-table" role="presentation">
 					<tr>
-						<th scope="row"><label for="acme-payments-mode"><?php esc_html_e( 'Mode', 'acme' ); ?></label></th>
-						<td>
-							<select id="acme-payments-mode" name="<?php echo esc_attr( self::OPTION ); ?>[mode]">
-								<option value="test" <?php selected( 'live' !== $current_mode ); ?>><?php esc_html_e( 'Test', 'acme' ); ?></option>
-								<option value="live" <?php selected( 'live' === $current_mode ); ?>><?php esc_html_e( 'Live', 'acme' ); ?></option>
-							</select>
-						</td>
+						<?php if ( defined( self::constant_name( 'mode' ) ) ) : ?>
+							<th scope="row"><?php esc_html_e( 'Mode', 'acme-payments' ); ?></th>
+							<td>
+								<p>
+									<?php
+									/* translators: %s: "test" or "live". */
+									echo esc_html( sprintf( __( 'Set in wp-config.php: %s.', 'acme-payments' ), 'live' === $current_mode ? 'live' : 'test' ) );
+									?>
+								</p>
+							</td>
+						<?php else : ?>
+							<th scope="row"><label for="acme-payments-mode"><?php esc_html_e( 'Mode', 'acme-payments' ); ?></label></th>
+							<td>
+								<select id="acme-payments-mode" name="<?php echo esc_attr( self::OPTION ); ?>[mode]">
+									<option value="test" <?php selected( 'live' !== $current_mode ); ?>><?php esc_html_e( 'Test', 'acme-payments' ); ?></option>
+									<option value="live" <?php selected( 'live' === $current_mode ); ?>><?php esc_html_e( 'Live', 'acme-payments' ); ?></option>
+								</select>
+							</td>
+						<?php endif; ?>
 					</tr>
-					<?php foreach ( self::FIELDS as $field_name => $field_label ) : ?>
+					<?php foreach ( self::field_labels() as $field_name => $field_label ) : ?>
 						<?php $this->render_field( $field_name, $field_label ); ?>
 					<?php endforeach; ?>
 				</table>
@@ -3824,23 +4220,23 @@ class Settings {
 	private function render_field( $field_name, $field_label ) {
 		$field_id      = 'acme-payments-' . str_replace( '_', '-', $field_name );
 		$is_secret     = in_array( $field_name, self::SECRET_FIELDS, true );
-		$constant_name = 'ACME_PAYMENTS_' . strtoupper( $field_name );
 		$saved_value   = self::get( $field_name );
 		$saved_note_id = ( $is_secret && '' !== $saved_value ) ? $field_id . '-saved' : '';
 		?>
 		<tr>
-			<th scope="row"><label for="<?php echo esc_attr( $field_id ); ?>"><?php echo esc_html( $field_label ); ?></label></th>
-			<td>
-				<?php if ( defined( $constant_name ) ) : ?>
-					<p id="<?php echo esc_attr( $field_id ); ?>"><?php esc_html_e( 'Set in wp-config.php.', 'acme' ); ?></p>
-				<?php else : ?>
+			<?php if ( defined( self::constant_name( $field_name ) ) ) : ?>
+				<th scope="row"><?php echo esc_html( $field_label ); ?></th>
+				<td><p><?php esc_html_e( 'Set in wp-config.php.', 'acme-payments' ); ?></p></td>
+			<?php else : ?>
+				<th scope="row"><label for="<?php echo esc_attr( $field_id ); ?>"><?php echo esc_html( $field_label ); ?></label></th>
+				<td>
 					<input
 						type="<?php echo esc_attr( $is_secret ? 'password' : 'text' ); ?>"
 						id="<?php echo esc_attr( $field_id ); ?>"
 						name="<?php echo esc_attr( self::OPTION . '[' . $field_name . ']' ); ?>"
 						value="<?php echo esc_attr( $is_secret ? '' : $saved_value ); ?>"
 						class="regular-text"
-						autocomplete="off"
+						autocomplete="<?php echo esc_attr( $is_secret ? 'new-password' : 'off' ); ?>"
 						spellcheck="false"
 						<?php if ( $saved_note_id ) : ?>
 							aria-describedby="<?php echo esc_attr( $saved_note_id ); ?>"
@@ -3850,27 +4246,26 @@ class Settings {
 						<p class="description" id="<?php echo esc_attr( $saved_note_id ); ?>">
 							<?php
 							/* translators: %s: last four characters of the saved key. */
-							echo esc_html( sprintf( __( 'Saved, ending in %s. Leave empty to keep it.', 'acme' ), substr( $saved_value, -4 ) ) );
+							echo esc_html( sprintf( __( 'Saved, ending in %s. Leave empty to keep it.', 'acme-payments' ), substr( $saved_value, -4 ) ) );
 							?>
 						</p>
+						<p>
+							<label>
+								<input type="checkbox" name="<?php echo esc_attr( self::OPTION ); ?>[remove][]" value="<?php echo esc_attr( $field_name ); ?>">
+								<?php esc_html_e( 'Remove the saved key', 'acme-payments' ); ?>
+							</label>
+						</p>
 					<?php endif; ?>
-				<?php endif; ?>
-			</td>
+				</td>
+			<?php endif; ?>
 		</tr>
 		<?php
 	}
-
-	/**
-	 * Keeps only characters that provider keys use.
-	 *
-	 * @param mixed $raw_value Submitted value.
-	 * @return string
-	 */
-	private static function clean_key( $raw_value ) {
-		return (string) preg_replace( '/[^A-Za-z0-9_\-]/', '', (string) $raw_value );
-	}
 }
 ```
+
+- **Secret fields use `autocomplete="new-password"`.** Browsers ignore `off` on password fields, so they would fill in the admin's own WordPress password, which would then be saved as the key.
+- **Keys aren't stripped down to "safe" characters.** Some providers' secrets contain `+ / = . :`, and an altered secret makes every signature check fail with no warning. A value with spaces or hidden characters is rejected with a notice instead.
 
 ### 16.4 Where secrets live
 
@@ -4013,7 +4408,7 @@ class WooCommerce {
 		printf(
 			'<a class="cart-contents" href="%1$s">%2$s <span class="count">%3$s</span></a>',
 			esc_url( wc_get_cart_url() ),
-			$cart ? wp_kses_data( $cart->get_cart_subtotal() ) : '',
+			$cart ? wp_kses_post( $cart->get_cart_subtotal() ) : '',
 			esc_html(
 				sprintf(
 					/* translators: %d: number of items in the cart. */
@@ -4039,7 +4434,10 @@ class WooCommerce {
 }
 ```
 
-- **Header cart:** render it in `header.php` through `Acme\Classes\WooCommerce::cart_link()`, guarded by `class_exists( 'WooCommerce' )`. Add the mini cart (`the_widget( 'WC_Widget_Cart', array( 'title' => '' ) )`) only if the design has one.
+- **Header cart:** render it in `header.php` through `Acme\Classes\WooCommerce::cart_link()`, guarded by `class_exists( 'WooCommerce' )`.
+  - The header shows on every page, but `woocommerce.css` loads only on shop pages. Put the `.cart-contents` styles in the main stylesheet, or the cart is unstyled on the home page and blog.
+  - The subtotal goes through `wp_kses_post()`, not `wp_kses_data()`, which would strip the price's `<span>` and `<bdi>` markup.
+- **Mini cart:** add it (`the_widget( 'WC_Widget_Cart', array( 'title' => '' ) )`) only if the design has one.
 - **Cart fragments script:** the `wc-cart-fragments` script sends an AJAX request on page loads. Enqueue it only if the header shows a live cart count.
 - **WooCommerce's own CSS:** Underscores removes it (`add_filter( 'woocommerce_enqueue_styles', '__return_empty_array' )`). Do that only when the theme styles the whole shop: product grids, single product, cart, checkout, account, notices and star ratings. Otherwise, keep WooCommerce's styles and override them.
 - **Sidebar:** if the shop has no sidebar, `remove_action( 'woocommerce_sidebar', 'woocommerce_get_sidebar', 10 );`.
@@ -4082,7 +4480,7 @@ Overrides go out of date when WooCommerce changes the original template.
 ### 17.4 Tell the user (WooCommerce)
 
 > 1. Run the setup in **WooCommerce → Home**. Then check **WooCommerce → Settings → Advanced → Page setup**: the Cart, Checkout and My account pages must be assigned.
-> 2. **Save permalinks:** go to **Settings → Permalinks** and click **Save Changes** (you don't need to change anything). Set the product base there if you want one.
+> 2. **Save permalinks twice:** go to **Settings → Permalinks**, check that **Post name** is selected, and click **Save Changes**, then click it again. Set the product base there if you want one.
 > 3. Set up payments in **WooCommerce → Settings → Payments**, with the gateway plugin's test keys first (§16).
 > 4. If products already existed before this theme, regenerate thumbnails so the new image sizes apply.
 
@@ -4145,6 +4543,21 @@ define( 'ACME_PAYMENTS_DIR', __DIR__ );
 $acme_payments_autoloader = ACME_PAYMENTS_DIR . '/vendor/autoload.php';
 if ( is_readable( $acme_payments_autoloader ) ) {
 	require $acme_payments_autoloader;
+} else {
+	// Without vendor/, load AcmePayments\ classes from app/, so the site never fatals.
+	spl_autoload_register(
+		static function ( $class_name ) {
+			$namespace_prefix = 'AcmePayments\\';
+			if ( 0 !== strpos( $class_name, $namespace_prefix ) ) {
+				return;
+			}
+			$relative_path = str_replace( '\\', '/', substr( $class_name, strlen( $namespace_prefix ) ) );
+			$class_file    = ACME_PAYMENTS_DIR . '/app/' . $relative_path . '.php';
+			if ( is_readable( $class_file ) ) {
+				require $class_file;
+			}
+		}
+	);
 }
 
 register_activation_hook( __FILE__, array( AcmePayments\Core\Activation::class, 'activate' ) );
@@ -4153,10 +4566,10 @@ register_deactivation_hook( __FILE__, array( AcmePayments\Core\Activation::class
 AcmePayments\Init::init();
 ```
 
-- **Naming:** use its own root namespace, `Acme{Feature}\` (for example `AcmePayments\`), so it never overlaps the theme's `Acme\`. Use and a prefix and text domain of `acme_{feature}` and `acme-{feature}`.
-- **Autoloading:** when `vendor/` may be missing, add an `else` branch that registers the §4 fallback autoloader, with the prefix `AcmePayments\` mapped to `app/`.
+- **Naming:** use its own root namespace, `Acme{Feature}\` (for example `AcmePayments\`), so it never overlaps the theme's `Acme\`. Use the prefix `acme_{feature}` and the text domain `acme-{feature}` in every string, including settings pages.
+- **Autoloading:** keep the `else` branch above. Without it, a plugin deployed without `vendor/` fails with "Class not found" and takes the whole site down, not just the plugin.
 - **Activation:** creates options with autoload off and flushes rewrite rules once. Deactivation flushes them again.
-- **Uninstall:** ask the user whether uninstalling deletes the plugin's data. Delete nothing unless they say yes.
+- **Uninstall:** ask the user whether uninstalling deletes the plugin's data. Delete nothing unless they say yes. `uninstall.php` starts with `defined( 'WP_UNINSTALL_PLUGIN' ) || exit;`, so it can't be run by opening its URL.
 - **Theme and plugin stay independent:**
   - the theme checks `class_exists()` or `function_exists()`, or uses the plugin's hooks, so it never fatals when the plugin is inactive;
   - the plugin never depends on the theme.
