@@ -1,6 +1,8 @@
 # WordPress OOP Theme: Agent Skill
 
-An Agent Skill that teaches an AI coding agent to build and extend WordPress themes, either **classic** (PHP templates) or **block-based** (Gutenberg / Full Site Editing), on a namespaced, class-per-responsibility architecture. It turns your designer's static HTML into templates where every text, button, link and image is editable, and it enforces stronger security and performance rules than typical theme code.
+An Agent Skill that teaches an AI coding agent to build and extend WordPress themes, either **classic** (PHP templates) or **block-based** (Gutenberg / Full Site Editing), on a namespaced, class-per-responsibility architecture. It turns your designer's static HTML, or a Figma or Canva design, into templates where every text, button, link and image is editable, and it enforces stronger security, performance and accessibility rules than typical theme code.
+
+The agent plans the work first in `docs/scope.md`, then builds it one task at a time: the header and footer, then each page with its related features. It asks whether you want automated tests, and sets them up the way you choose.
 
 It follows the open Agent Skills format, so it works with any agent that supports it: Claude Code, Google Antigravity, Cursor, Codex, Gemini CLI, GitHub Copilot, Windsurf, OpenCode, Cline, Roo Code, Kiro, and many more. The whole skill is one file, [`skills/wordpress-oop-theme/SKILL.md`](skills/wordpress-oop-theme/SKILL.md), which the agent loads and follows without further guidance.
 
@@ -49,7 +51,7 @@ When an agent works on a WordPress theme, the skill gives it:
   - assets enqueued per page with `defer` and script modules;
   - responsive images through `wp_get_attachment_image()` with an LCP hero that is not lazy-loaded;
   - self-hosted, pinned fonts and libraries.
-- **Playbooks** for a new theme, a page template, a custom post type, an endpoint, a Customizer setting, converting a `frontend/` page, and a refactor.
+- **Playbooks** for a new theme, a page template, a custom post type, an endpoint, a Customizer setting, converting a `frontend/` page or a design frame, and a refactor.
 - **A full block-theme mode:** folder structure (`templates/`, `parts/`, `patterns/`, `blocks/`, `theme.json`), patterns, custom block registration, block bindings for post fields, the Navigation block, per-block asset loading, and block-validation checks.
 - **A table of weak patterns and their fixes**, plus a **pre-finish checklist** the agent runs before it reports a task as done.
 - **Accessibility (WCAG 2.2 AA):**
@@ -65,6 +67,16 @@ When an agent works on a WordPress theme, the skill gives it:
 - **A second-model review.** For risky changes (new themes, full-site conversions, endpoints, forms, SQL, custom blocks), a **different AI model** reviews the code against the skill's rules before the task counts as done. The agent uses a subagent on another model, or another model you have (it asks you first before sending code to a different provider). If neither is available, it gives you a ready-to-paste review prompt. It checks each finding, fixes the real ones, and reports the outcome.
 
 It targets WordPress 6.7+ and PHP 7.4+. ACF is optional.
+
+**Optional tools the agent uses when they're available.** It never installs any of these without asking:
+
+| Tool | Used for |
+|---|---|
+| Composer | autoloading, WordPress Coding Standards, PHP tests |
+| Google Chrome or Chromium | capturing `screenshot.png` |
+| WP-CLI | menu setup, importing images, test content |
+| Node.js, Docker | browser tests and wp-env, only if you choose them |
+| A Figma or Canva MCP server | building from a design file |
 
 ## Repository layout
 
@@ -158,7 +170,7 @@ For example, a global install for Antigravity with no prompts:
 npx skills@latest add abbeymaniak/wordpress-oop-theme-skill -a antigravity -g -y
 ```
 
-**Before the repository is on GitHub,** you can install from a local copy:
+**From a local clone,** for example to try changes before pushing:
 
 ```bash
 npx skills@latest add ./wordpress-oop-theme-skill -a claude-code
@@ -207,6 +219,23 @@ rm wordpress-oop-theme.zip
 ```
 
 On Windows, unzip with Explorer and move the folder into the same locations. `~` is your user folder, for example `C:\Users\you\.gemini\config\skills\`.
+
+### Option 3: link a local clone (for maintainers)
+
+If you edit the skill yourself, link the folder instead of copying it. Every change you save, or pull from GitHub, is then live in the agent with no reinstall:
+
+```bash
+git clone https://github.com/abbeymaniak/wordpress-oop-theme-skill.git
+SKILL_DIR="$PWD/wordpress-oop-theme-skill/skills/wordpress-oop-theme"
+
+# Claude Code (global)
+mkdir -p ~/.claude/skills && ln -s "$SKILL_DIR" ~/.claude/skills/wordpress-oop-theme
+
+# Antigravity (global)
+mkdir -p ~/.gemini/config/skills && ln -s "$SKILL_DIR" ~/.gemini/config/skills/wordpress-oop-theme
+```
+
+If you move or rename the clone, the link breaks. Run `ln -s` again with the new path.
 
 ### Private repository
 
@@ -280,10 +309,39 @@ Example requests:
 
 Before writing code, the agent reads your theme's slug, namespace, prefix and ACF usage from the repository. Rules in your project's `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` take precedence over the skill's defaults.
 
+### How a build goes
+
+For a new theme, or a design to convert:
+
+1. **Classic or block?** The agent asks, unless the theme already exists, in which case it detects the type.
+2. **Tests?** It asks whether you want automated tests. If you say yes, it asks two rounds of questions: which kinds of test, where they run, when they're written, whether GitHub runs them, what to cover, which PHP versions and what test content.
+3. **The plan.** It writes `docs/scope.md`, with the goal, what's out of scope, decisions, testing and the task list. The order is:
+   - **T1:** the header and footer, with the theme's foundation;
+   - **one task per page:** each with its post types, templates, fields, endpoints, scripts and tests;
+   - **a final check of the whole theme.**
+
+   Check the plan, change anything you like, and approve it. No code is written before you do.
+4. **One task at a time.** For each task, the agent builds it, runs the checks and tests, and marks it done in `docs/scope.md` with the field inventory. It then tells you what it built and asks before starting the next page. Say "run all tasks" if you don't want it to stop between pages; it still stops on any failure.
+5. **Finish.** It runs the full checklist and a review by a second AI model, and adds `screenshot.png`. Then it gives you the admin steps: filling in fields, setting up menus and the Customizer, or using the Site Editor.
+
+To pick up later, even in a new session or with another agent, say "continue the scope". The agent reads `docs/scope.md` and carries on from the first unfinished task.
+
+**Files the agent adds to your theme besides the code:**
+
+| File | What it is |
+|---|---|
+| `docs/scope.md` | The plan and its progress |
+| `docs/reviews/` | Second-model reviews, if you keep them |
+| `tests/`, `phpunit*.xml.dist`, `playwright.config.js`, `.wp-env.json` | Only if you chose tests |
+| `screenshot.png` | The theme's preview in **Appearance → Themes** |
+
+Leave `docs/` and the test files out of production deploys.
+
 ## Update
 
-- **npx:** run the same `npx skills@latest add …` command again.
+- **npx:** run the same `npx skills@latest add …` command again. It installs from the `main` branch, so you get every pushed change, tagged or not.
 - **Manual:** download the newer zip and replace the `wordpress-oop-theme/` folder.
+- **Linked clone (Option 3):** run `git pull` in the clone.
 
 ## Uninstall
 
@@ -293,15 +351,34 @@ Delete the `wordpress-oop-theme/` folder from each skills folder you installed i
 
 ## Publishing a release (maintainers)
 
-1. Commit your changes to `skills/wordpress-oop-theme/SKILL.md`, and bump `metadata.version` in its front matter.
-2. Tag and push:
+Pushing to `main` updates `npx` installs straight away. A tag is only needed to refresh the downloadable zip.
+
+**New version:**
+
+1. Commit your changes to `skills/wordpress-oop-theme/SKILL.md`, and bump `metadata.version` in its front matter (for example `1.1.0`).
+2. Push, then tag and push the tag:
 
    ```bash
-   git tag v1.0.0
-   git push origin v1.0.0
+   git push
+   git tag v1.1.0
+   git push origin v1.1.0
    ```
 
 3. The **Release** workflow zips `skills/wordpress-oop-theme/` into `wordpress-oop-theme.zip` and attaches it to a GitHub release for that tag, creating the release if needed. The `releases/latest/download/…` link in the install steps always points to the newest zip (public repositories only; see [Private repository](#private-repository)).
+
+**Tags must start with `v`** (`v1.1.0`). The workflow ignores any other tag.
+
+**Updating an existing version without a new number.** Move its tag to the latest commit. The workflow then replaces that release's zip:
+
+```bash
+git push
+git tag -f v1.0.0
+git push -f origin v1.0.0
+```
+
+This is fine before anyone depends on that version. After that, prefer a new number: people who already fetched the old tag or downloaded the old zip won't see that it changed. If GitHub's immutable releases setting is on, it blocks moving the tag, so publish a new version.
+
+To check a release, open the **Actions** tab (a green **Release** run) and the **Releases** page (the zip's date).
 
 ## License
 
