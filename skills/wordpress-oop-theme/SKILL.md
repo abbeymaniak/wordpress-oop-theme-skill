@@ -2627,39 +2627,60 @@ Anything in `wp-content/uploads/` can be opened by anyone who knows or guesses i
 - files visitors upload: CVs, ID scans, receipts, application forms;
 - invoices, reports and anything with personal data.
 
-Record the answer under **Decisions** in `docs/scope.md`. A feature that stores private files is a custom feature: ask plugin or theme (§18), and recommend a plugin, because the files must stay protected if the theme changes.
+Also ask **who may download them**: administrators, a role, members, buyers of a product, or the person who uploaded the file. Record both answers under **Decisions** in `docs/scope.md`. A feature that stores private files is a custom feature: ask plugin or theme (§18), and recommend a plugin, because the files must stay protected if the theme changes.
 
 **2. Harden the uploads folder on every site.** No script should ever run from `uploads/`, and folders should never list their files. This is a site file outside the theme: ask before creating or changing it, as with `wp-config.php` (§3.6).
 
 ```apache
 # wp-content/uploads/.htaccess (Apache, LiteSpeed): no scripts, no folder listings.
 Options -Indexes
-<FilesMatch "\.(?i:php\d?|phtml|phar|pl|py|cgi|sh|asp|aspx|jsp)$">
-	Require all denied
+<FilesMatch "\.(?i:php\d?|phtml|phar|pht|phps|shtml|pl|py|cgi|sh|asp|aspx|jsp)(\.|$)">
+	<IfModule mod_authz_core.c>
+		Require all denied
+	</IfModule>
+	<IfModule !mod_authz_core.c>
+		Order deny,allow
+		Deny from all
+	</IfModule>
 </FilesMatch>
 ```
 
-**3. Keep private files in a protected folder,** `wp-content/uploads/acme-private/`, and serve them only through a download link that checks who is asking:
-- **The folder denies all direct requests.** Its `.htaccess` holds `Require all denied`, plus an empty `index.php`.
-- **On nginx,** `.htaccess` files are ignored. Give the user, or their host, the server rules below, and say the files aren't protected until they're added.
+- The `(\.|$)` also catches double extensions such as `shell.php.jpg`, which some servers run as PHP.
+- `<IfModule>` keeps the rules working on Apache 2.2 as well as 2.4. A bare `Require` line gives a 500 error on 2.2.
+- **Check it straight away:**
+  - Open a normal public image from `uploads/`. It must still load (200).
+  - A 500 error means the host doesn't allow `Options` in `.htaccess`. Remove the `Options -Indexes` line and check again.
+  - If the image loads but a test request for a `.php` file in `uploads/` isn't refused, the host ignores `.htaccess` (`AllowOverride None`, OpenLiteSpeed, nginx). Use the server rules below.
+
+**3. Keep private files in a protected folder,** `wp-content/uploads/acme-private/` (`uploads/sites/{N}/acme-private/` on multisite), and serve them only through a download link that checks who is asking.
+- **The folder denies all direct requests.** The class below creates its `.htaccess` and an empty `index.php`. It refuses the upload if it can't create them, so a file never lands in an unprotected folder.
+- **On nginx,** `.htaccess` files are ignored. Give the user, or their host, these rules, and say the files aren't protected until they're added. Regex locations are matched in order, so both must come **before** the site's `location ~ \.php$` block:
 
   ```nginx
-  location ^~ /wp-content/uploads/acme-private/ { deny all; }
-  location ~* ^/wp-content/uploads/.*\.(?:php\d?|phtml|phar)$ { deny all; }
+  location ~* ^/wp-content/uploads/(?:sites/[0-9]+/)?acme-private/ { deny all; }
+  location ~* ^/wp-content/uploads/.*\.(?:php\d?|phtml|phar|pht|phps)(\.|$) { deny all; }
   ```
 
-- **Even better, keep the folder outside the web root** when the host allows it. Set the path with a constant in `wp-config.php` (ask first), and the server can never serve the files at all.
-- **File names can't be guessed.** Private uploads get a random suffix, so a missing server rule doesn't expose them by name.
+  Adjust the path if the site moves `wp-content` or the uploads folder (Bedrock, a custom `UPLOADS`). Take it from `wp_get_upload_dir()['baseurl']`.
+- **Outside the web root:** the class below doesn't support it, because core's own file handling (deleting a file, its sizes) assumes the uploads folder. If the user needs it, record it as a **needs decision** and use a maintained plugin built for it.
+- **Names are much harder to guess.** Private uploads get a 12-character random suffix. A download is still named after the original file.
 - **Only the link is shared.** Templates show `ProtectedFiles::download_url()`, never the file's URL.
-- **Private files are hidden from the public REST API.** WordPress lists Media Library items in `/wp-json/wp/v2/media`. Remove private ones there (`rest_attachment_query`) for users who can't `upload_files`.
+- **Hidden from the public.** For users who can't `upload_files`:
+  - private files are removed from the REST media list;
+  - a single private item in the REST API (`/wp/v2/media/{id}`, and embeds of it) answers "not found";
+  - attachment pages of private files show the 404 page.
 
-**4. Media Library files go to the protected folder** through the ACF File or Image field that holds them. ACF's `acf/upload_prefilter` filter runs before that field's upload, and switches the upload folder for that one request.
+  Authors, editors and administrators still see private files in the Media Library, which they need in order to manage them.
+- **Only new uploads count.** An editor can't pick an existing Media Library file in a private field, because existing files are public. Validation tells them to upload a new one.
+
+**4. The class.** Media Library files go to the protected folder through the ACF File or Image field that holds them. ACF's `acf/upload_prefilter` runs before that field's upload, and switches the upload folder until the file is saved.
 
 ```php
 <?php
 namespace Acme\Classes;
 
 use Acme\Traits\Singleton;
+use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -2685,25 +2706,48 @@ class ProtectedFiles {
 	protected function hooks() {
 		foreach ( self::PRIVATE_FIELD_KEYS as $field_key ) {
 			add_filter( "acf/upload_prefilter/key={$field_key}", array( $this, 'use_private_folder' ) );
+			add_filter( "acf/validate_value/key={$field_key}", array( $this, 'require_private_file' ), 10, 2 );
 		}
+		add_action( 'add_attachment', array( $this, 'mark_private' ) );
 		add_action( 'admin_post_acme_download', array( $this, 'send_file' ) );
-		add_action( 'admin_post_nopriv_acme_download', array( $this, 'send_to_login' ) );
-		add_filter( 'rest_attachment_query', array( $this, 'hide_from_rest' ) );
-		add_action( 'after_switch_theme', array( $this, 'protect_folder' ) );
+		add_action( 'admin_post_nopriv_acme_download', 'auth_redirect' );
+		add_filter( 'rest_attachment_query', array( $this, 'hide_from_rest_list' ) );
+		add_filter( 'rest_request_before_callbacks', array( $this, 'hide_rest_item' ), 10, 3 );
+		add_action( 'template_redirect', array( $this, 'hide_attachment_page' ), 1 );
 	}
 
 	/**
-	 * Sends this upload to the protected folder, with a name that can't be guessed.
+	 * Sends this upload to the protected folder, with a name that's hard to guess.
+	 * Refuses the upload if the folder can't be protected.
 	 *
-	 * @param array $errors ACF upload errors.
+	 * @param array $errors ACF upload errors. ACF cancels the upload if any are returned.
 	 * @return array
 	 */
 	public function use_private_folder( $errors ) {
-		$this->protect_folder();
+		if ( ! self::protect_folder() ) {
+			$errors[] = __( 'The file was not uploaded, because the private folder could not be protected. Ask the site administrator to check the uploads folder.', 'acme' );
+			return $errors;
+		}
+
 		add_filter( 'upload_dir', array( $this, 'private_upload_dir' ) );
 		add_filter( 'sanitize_file_name', array( $this, 'add_random_suffix' ) );
-		add_action( 'add_attachment', array( $this, 'mark_private' ) );
+		add_filter( 'wp_handle_upload', array( $this, 'stop_private_upload' ) );
+
 		return $errors;
+	}
+
+	/**
+	 * Removes the upload filters once the file is saved, so later uploads in the
+	 * same request go to the normal folder.
+	 *
+	 * @param array $upload Saved upload: file, url and type.
+	 * @return array
+	 */
+	public function stop_private_upload( $upload ) {
+		remove_filter( 'upload_dir', array( $this, 'private_upload_dir' ) );
+		remove_filter( 'sanitize_file_name', array( $this, 'add_random_suffix' ) );
+		remove_filter( 'wp_handle_upload', array( $this, 'stop_private_upload' ) );
+		return $upload;
 	}
 
 	/**
@@ -2727,86 +2771,96 @@ class ProtectedFiles {
 	 */
 	public function add_random_suffix( $file_name ) {
 		$extension = pathinfo( $file_name, PATHINFO_EXTENSION );
-		$base_name = pathinfo( $file_name, PATHINFO_FILENAME );
+		$base_name = mb_substr( pathinfo( $file_name, PATHINFO_FILENAME ), 0, 180 );
 		$suffix    = strtolower( wp_generate_password( 12, false ) );
 		return $base_name . '-' . $suffix . ( $extension ? '.' . $extension : '' );
 	}
 
 	/**
-	 * Flags the new attachment as private.
+	 * Flags every attachment stored in the protected folder as private.
 	 *
 	 * @param int $attachment_id Attachment ID.
 	 */
 	public function mark_private( $attachment_id ) {
-		update_post_meta( $attachment_id, '_acme_private', 1 );
+		$relative_path = (string) get_post_meta( $attachment_id, '_wp_attached_file', true );
+		if ( 0 === strpos( $relative_path, ltrim( self::SUBDIR, '/' ) . '/' ) ) {
+			update_post_meta( $attachment_id, '_acme_private', 1 );
+		}
 	}
 
 	/**
-	 * Creates the protected folder with its deny-all rules, if it's missing.
+	 * Stops editors choosing an existing, public Media Library file in a private field.
+	 *
+	 * @param bool|string $valid Whether the value is valid, or an error message.
+	 * @param mixed       $value Attachment ID.
+	 * @return bool|string
 	 */
-	public function protect_folder() {
-		$folder_path = wp_get_upload_dir()['basedir'] . self::SUBDIR;
-		if ( file_exists( $folder_path . '/.htaccess' ) ) {
-			return;
+	public function require_private_file( $valid, $value ) {
+		if ( true === $valid && $value && ! get_post_meta( absint( $value ), '_acme_private', true ) ) {
+			return __( 'Upload a new file here. Files already in the Media Library are public, so they can\'t be used for private documents.', 'acme' );
 		}
-
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		if ( ! WP_Filesystem() ) {
-			return;
-		}
-		global $wp_filesystem;
-
-		wp_mkdir_p( $folder_path );
-		$wp_filesystem->put_contents( $folder_path . '/.htaccess', "Require all denied\n", FS_CHMOD_FILE );
-		$wp_filesystem->put_contents( $folder_path . '/index.php', "<?php\n// Silence is golden.\n", FS_CHMOD_FILE );
+		return $valid;
 	}
 
 	/**
-	 * Returns a download link for a private file. It works only for the logged-in user
-	 * it was made for, and expires within a day.
+	 * Creates the protected folder with its deny-all rules, if they're missing.
+	 *
+	 * @return bool Whether the folder is protected.
+	 */
+	public static function protect_folder() {
+		$folder_path = wp_get_upload_dir()['basedir'] . self::SUBDIR;
+		$rules_file  = $folder_path . '/.htaccess';
+		if ( file_exists( $rules_file ) ) {
+			return true;
+		}
+		if ( ! wp_mkdir_p( $folder_path ) ) {
+			return false;
+		}
+
+		$deny_rules = "<IfModule mod_authz_core.c>\n\tRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\n\tOrder deny,allow\n\tDeny from all\n</IfModule>\n";
+
+		// phpcs:disable WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- two small stub files, written the way core writes its own.
+		$rules_written = file_put_contents( $rules_file, $deny_rules );
+		file_put_contents( $folder_path . '/index.php', "<?php\n// Silence is golden.\n" );
+		// phpcs:enable
+
+		return false !== $rules_written && file_exists( $rules_file );
+	}
+
+	/**
+	 * Returns the download link for a private file. The link is the same for everyone:
+	 * access is checked when it's opened, so it can be cached, emailed or bookmarked.
 	 *
 	 * @param int $attachment_id Attachment ID.
-	 * @return string
+	 * @return string Unescaped URL. Escape it when you print it.
 	 */
 	public static function download_url( $attachment_id ) {
-		$attachment_id = absint( $attachment_id );
-		$download_url  = add_query_arg(
+		return add_query_arg(
 			array(
 				'action' => 'acme_download',
-				'file'   => $attachment_id,
+				'file'   => absint( $attachment_id ),
 			),
 			admin_url( 'admin-post.php' )
 		);
-		return wp_nonce_url( $download_url, 'acme_download_' . $attachment_id );
 	}
 
 	/**
-	 * Sends logged-out visitors to the login page, then back to the page they came from,
-	 * which shows them a fresh link. The old link's nonce was made for a logged-out visitor.
-	 */
-	public function send_to_login() {
-		$return_url = wp_validate_redirect( (string) wp_get_referer(), home_url( '/' ) );
-		wp_safe_redirect( wp_login_url( $return_url ) );
-		exit;
-	}
-
-	/**
-	 * Sends a private file to an allowed, logged-in user.
+	 * Sends a private file to an allowed, logged-in user. Logged-out visitors are sent
+	 * to the login page first (auth_redirect), then back to this link.
 	 */
 	public function send_file() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a read-only download; access is checked below.
 		$attachment_id = isset( $_GET['file'] ) ? absint( $_GET['file'] ) : 0;
-		$nonce         = isset( $_GET['_wpnonce'] ) ? sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ) : '';
-
-		if ( ! $attachment_id || ! wp_verify_nonce( $nonce, 'acme_download_' . $attachment_id ) ) {
-			wp_die( esc_html__( 'This download link has expired. Go back to the page and try again.', 'acme' ), '', array( 'response' => 403 ) );
-		}
 
 		/**
-		 * Filters who may download a private file. Default: any logged-in user.
-		 * Narrow it to a role, a membership, or the user who uploaded the file.
+		 * Filters who may download a private file. Default: administrators only.
+		 * Every feature with private files sets its own rule here: a role, a membership,
+		 * a paid order, or the user who uploaded the file.
 		 */
-		$can_download = (bool) apply_filters( 'acme_can_download', current_user_can( 'read' ), $attachment_id, get_current_user_id() );
-		if ( ! $can_download || ! get_post_meta( $attachment_id, '_acme_private', true ) ) {
+		$can_download = $attachment_id
+			&& get_post_meta( $attachment_id, '_acme_private', true )
+			&& (bool) apply_filters( 'acme_can_download', current_user_can( 'manage_options' ), $attachment_id, get_current_user_id() );
+		if ( ! $can_download ) {
 			wp_die( esc_html__( 'You don\'t have access to this file.', 'acme' ), '', array( 'response' => 403 ) );
 		}
 
@@ -2818,14 +2872,38 @@ class ProtectedFiles {
 			wp_die( esc_html__( 'File not found.', 'acme' ), '', array( 'response' => 404 ) );
 		}
 
-		$file_type     = wp_check_filetype( $real_path );
-		$download_name = sanitize_file_name( wp_basename( $real_path ) );
+		$file_type = wp_check_filetype( $real_path );
+		// Name the download after the original file, without the random suffix.
+		$download_name = sanitize_file_name( (string) preg_replace( '/-[a-z0-9]{12}(\.[^.]+)?$/', '$1', wp_basename( $real_path ) ) );
+
+		// Send the file as it is: no buffering or compression by plugins or PHP.
+		while ( ob_get_level() > 0 ) {
+			ob_end_clean();
+		}
+		if ( ini_get( 'zlib.output_compression' ) ) {
+			ini_set( 'zlib.output_compression', 'Off' ); // phpcs:ignore WordPress.PHP.IniSet.Risky -- compression would break Content-Length.
+		}
+		if ( function_exists( 'set_time_limit' ) ) {
+			set_time_limit( 0 );
+		}
 
 		nocache_headers();
 		header( 'Content-Type: ' . ( $file_type['type'] ? $file_type['type'] : 'application/octet-stream' ) );
-		header( 'Content-Disposition: attachment; filename="' . $download_name . '"' );
-		header( 'Content-Length: ' . (string) filesize( $real_path ) );
+		header( 'Content-Disposition: attachment; filename="' . $download_name . '"; filename*=UTF-8\'\'' . rawurlencode( $download_name ) );
 		header( 'X-Content-Type-Options: nosniff' );
+
+		/**
+		 * Lets the web server send the file after these checks, for big files and resumable
+		 * downloads: return "X-Sendfile: {path}" (Apache) or "X-Accel-Redirect: {internal URI}"
+		 * (nginx). Empty means PHP sends it.
+		 */
+		$server_send_header = (string) apply_filters( 'acme_download_server_header', '', $real_path );
+		if ( '' !== $server_send_header ) {
+			header( $server_send_header );
+			exit;
+		}
+
+		header( 'Content-Length: ' . (string) filesize( $real_path ) );
 		readfile( $real_path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- streams the file without loading it into memory.
 		exit;
 	}
@@ -2836,33 +2914,81 @@ class ProtectedFiles {
 	 * @param array $query_args WP_Query arguments.
 	 * @return array
 	 */
-	public function hide_from_rest( $query_args ) {
+	public function hide_from_rest_list( $query_args ) {
 		if ( current_user_can( 'upload_files' ) ) {
 			return $query_args;
 		}
-		$query_args['meta_query']   = isset( $query_args['meta_query'] ) ? (array) $query_args['meta_query'] : array();
-		$query_args['meta_query'][] = array(
+
+		$private_clause = array(
 			'key'     => '_acme_private',
 			'compare' => 'NOT EXISTS',
 		);
+		// Wrap any existing clauses, so a "relation => OR" in them can't let private files through.
+		$query_args['meta_query'] = empty( $query_args['meta_query'] )
+			? array( $private_clause )
+			: array( 'relation' => 'AND', (array) $query_args['meta_query'], $private_clause );
+
 		return $query_args;
+	}
+
+	/**
+	 * Answers "not found" for a single private item in the REST API, and for embeds of it.
+	 *
+	 * @param mixed            $response Result so far.
+	 * @param array            $handler  Matched route handler.
+	 * @param \WP_REST_Request $request  Current request.
+	 * @return mixed
+	 */
+	public function hide_rest_item( $response, $handler, $request ) {
+		if ( current_user_can( 'upload_files' ) || ! preg_match( '#^/wp/v2/media/(\d+)#', $request->get_route(), $route_match ) ) {
+			return $response;
+		}
+		if ( get_post_meta( (int) $route_match[1], '_acme_private', true ) ) {
+			// The same answer as for an ID that doesn't exist, so it reveals nothing.
+			return new WP_Error( 'rest_post_invalid_id', __( 'Invalid post ID.', 'acme' ), array( 'status' => 404 ) );
+		}
+		return $response;
+	}
+
+	/**
+	 * Shows the 404 page instead of a private file's attachment page.
+	 */
+	public function hide_attachment_page() {
+		if ( ! is_attachment() || current_user_can( 'upload_files' ) || ! get_post_meta( get_queried_object_id(), '_acme_private', true ) ) {
+			return;
+		}
+		global $wp_query;
+		$wp_query->set_404();
+		status_header( 404 );
+		nocache_headers();
 	}
 }
 ```
 
-- **In a plugin** (recommended, §18), use the plugin's namespace, prefix and text domain.
-- **Narrow `acme_can_download`** to the real rule: a role, a membership, a paid order, or the user who uploaded the file. Never leave "any logged-in user" on a site where anyone can register.
-- **Private images** show as broken thumbnails in the Media Library, because the folder blocks them too. Tell the user that's expected. If editors need previews, serve them through the same handler with `Content-Disposition: inline`.
-- **Big files:** if the host supports `X-Sendfile` (Apache) or `X-Accel-Redirect` (nginx), let the server send the file after the PHP checks.
+- **In a plugin** (recommended, §18), use the plugin's namespace, prefix and text domain. Call `ProtectedFiles::protect_folder()` from `register_activation_hook`, and on multisite, from each site where the plugin runs. The upload also creates the folder lazily.
+- **Set the download rule.** The default is administrators only. Each feature hooks `acme_can_download` with the rule recorded in the scope. Never widen it to "any logged-in user" on a site where anyone can register.
+- **Private images** show as broken thumbnails in the Media Library, because the folder blocks them too. Tell the user that's expected. If editors need previews, serve them through the same checks with `Content-Disposition: inline`.
+- **Big files and resumable downloads:** PHP sends the whole file in one go, with no resume and no seeking in videos. If the host supports `X-Sendfile` (Apache) or `X-Accel-Redirect` (nginx, with an `internal` location for the folder), hook `acme_download_server_header`, so the server sends the file after the checks.
+- **Removing the feature** leaves the folder, the files and the flags in place, and the files stay blocked. Whether uninstalling deletes them is the user's decision (§18). Record it in `docs/scope.md`.
 
 **5. Files that visitors upload through forms** go through the same protected folder, with stricter checks:
 - the form has a nonce, and the route has rate limits (§15);
 - allow only the types the form needs (`'mimes' => array( 'pdf' => 'application/pdf', … )`), and check the real type with `wp_check_filetype_and_ext()`;
 - never accept SVG, HTML, PHP or archives;
-- check the size before handling the file, and save it with `wp_handle_upload( $file, array( 'test_form' => false, 'mimes' => $allowed_types ) )` while the `upload_dir` and random-name filters are on;
+- check the size before handling the file, and save it with `wp_handle_upload( $file, array( 'test_form' => false, 'mimes' => $allowed_types ) )` while the `upload_dir` and random-name filters are on, then remove them;
 - store the file's path with the submission. Only staff with the right capability can download it.
 
-**6. Check the protection works.** After setting it up, request a private file's real URL without logging in: `curl -I {uploads URL}/acme-private/{file}`. It must return 403. Request the download link while logged out: it must send you to the login page. Report both results, and treat a 200 as a critical security finding (§11.2).
+**6. Check the protection works,** after setting it up and again after every move to a new server. Migration tools often skip `.htaccess` files, and nginx ignores them. Without logging in:
+
+| Request | Must return |
+|---|---|
+| A normal public image in `uploads/` | 200 |
+| A private file's direct URL, and one of its image sizes | 403 |
+| A test `.php` file placed in `uploads/` (delete it afterwards) | 403, never run |
+| `/wp-json/wp/v2/media/{private ID}` | 404, with no `source_url` |
+| The download link | a redirect to the login page |
+
+Then log in as a user the rule allows, and as one it doesn't: the download must work for the first and return 403 for the second. Report every result. A 200 on a private file is a critical security finding (§11.2). A 500 means the rules broke the uploads folder: fix that first (step 2).
 
 ---
 
