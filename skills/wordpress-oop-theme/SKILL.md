@@ -2275,7 +2275,7 @@ if ( has_nav_menu( 'primary' ) ) {
 **Creating menus.** One rule everywhere:
 - **On a local or development site,** the task that fills the design's content (§6.7) creates its menus with WP-CLI (option 3), only where no menu with that name exists and the location is empty. Report what you created.
 - **On any other site,** or when a location already has a menu, ask first.
-- **Menu code in the theme** (options 1 and 2) only when the user asks for menus to exist on new sites without manual setup.
+- **Menu code in the theme** (options 1 and 2) only when the user asks for menus to exist on new sites without manual setup. Option 2 runs on local and development sites only.
 
 The options:
 
@@ -2296,13 +2296,17 @@ The options:
    );
    ```
 
-2. **One-time seeding on theme activation (existing sites).** The seeding must not overwrite anything. It only fills **empty** locations, reuses an existing menu with the same name, skips pages that don't exist, and never runs on normal requests. Add `add_action( 'after_switch_theme', array( $this, 'seed_menus' ) );` to `Menus::hooks()`:
+2. **One-time seeding on theme activation (local and development sites).** It does nothing on staging or production, where menus are set up with option 3 after asking, or by the user in **Appearance → Menus**. The seeding must not overwrite anything. It only fills **empty** locations, reuses an existing menu with the same name, skips pages that don't exist, and never runs on normal requests. Add `add_action( 'after_switch_theme', array( $this, 'seed_menus' ) );` to `Menus::hooks()`:
 
    ```php
    /**
     * Create and assign menus for empty locations, once, on theme activation.
+    * Local and development sites only: live sites get their menus through §5.9 option 3, after asking.
     */
    public function seed_menus() {
+   	if ( ! in_array( wp_get_environment_type(), array( 'local', 'development' ), true ) ) {
+   		return;
+   	}
    	$is_cli = defined( 'WP_CLI' ) && WP_CLI;
    	if ( ! $is_cli && ! current_user_can( 'edit_theme_options' ) ) {
    		return; // after_switch_theme can fire on a visitor's request after a CLI switch.
