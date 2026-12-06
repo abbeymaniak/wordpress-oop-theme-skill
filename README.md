@@ -22,7 +22,7 @@ It follows the open Agent Skills format, so it works with any agent that support
 | **Translations** | Every theme translation-ready (whole sentences with `translators:` comments, plurals, dates, JS strings, `.pot`/`.po`/`.mo`/`.l10n.php`/JSON files from WP-CLI), layouts that survive longer languages and right-to-left scripts, and multilingual sites with Polylang, TranslatePress or WPML: fields, Customizer text, menus, an accessible language switcher, REST and caches per language |
 | **Accessibility** | WCAG 2.2 AA: skip link, focus, keyboard menus and dialogs, labels, alt text, live regions, reduced motion |
 | **Quality** | WordPress Coding Standards, readable names, optional tests (unit, integration, browser, accessibility), reviews for oversights, bugs and bottlenecks, and a second-model review |
-| **Housekeeping** | `.gitignore` (with `wp-config.php`, `.env` and database dumps), `WP_ENVIRONMENT_TYPE` set to `local` on local sites so ACF shows in the sidebar, **Post name** permalinks with a reminder to save them twice, and a 1200 × 900 `screenshot.png` |
+| **Housekeeping** | `.gitignore` (with `wp-config.php`, `.env`, keys, AI agent folders and MCP configs such as `.claude/`, `.mcp.json`, `mcp_config.json` and `skills-lock.json`, `node_modules/`, `vendor/`, `wp-content/uploads/`, caches, backups and database dumps), `WP_ENVIRONMENT_TYPE` set to `local` on local sites so ACF shows in the sidebar, **Post name** permalinks with a reminder to save them twice, and a 1200 × 900 `screenshot.png` |
 
 ## What the skill does
 
@@ -62,7 +62,14 @@ When an agent works on a WordPress theme, the skill gives it:
 
   It also creates the `woocommerce/` folder for template overrides. When WooCommerce updates make overrides outdated, it asks whether to update them or leave them for you to update manually.
 - **Plugin or theme for custom features.** For each custom feature (payments, bookings, integrations, APIs for other apps), the agent asks whether to build it as a plugin or in the theme, and recommends one. Plugins use the same class pattern.
-- **A `.gitignore` every time.** It ignores `node_modules/`, `vendor/`, `frontend/`, `docs/`, `tests/`, `wp-config.php`, `.env`, logs, database dumps and backups. The agent checks that `wp-config.php` and keys aren't tracked by Git now or in its history.
+- **A `.gitignore` every time.** In the theme, it ignores:
+  - dependencies (`node_modules/`, `vendor/`) and the design, plan and tests (`frontend/`, `docs/`, `tests/`);
+  - secrets: `wp-config.php`, `.env` files, `auth.json`, keys and certificates;
+  - local overrides of shared config (`phpcs.xml`, `phpunit.xml`, `.wp-env.override.json`);
+  - **AI agent and MCP files:** `.claude/`, `.agents/`, `.gemini/`, `.cursor/`, `.windsurf/`, `.codex/`, `.mcp.json`, `mcp.json`, Antigravity's `mcp_config.json`, `skills-lock.json` and `CLAUDE.local.md`. MCP configs often hold API tokens. `AGENTS.md` and `CLAUDE.md` stay tracked;
+  - editor folders, logs, caches, test output, OS files, and database dumps or archives.
+
+  For a repository that holds the whole WordPress install, it also ignores `wp-content/uploads/`, caching-plugin files, backup and migration folders (All-in-One WP Migration, UpdraftPlus, Duplicator, WPvivid), Duplicator's installer, the local mail catcher plugin, and every `node_modules/` and `vendor/`. The agent checks that `wp-config.php`, keys and MCP configs aren't tracked by Git now or in its history, and asks before untracking anything.
 - **`wp-config.php` on local sites.** The agent adds `define( 'WP_ENVIRONMENT_TYPE', 'local' );` if it's missing, because the theme shows ACF's screens only outside production. Without it, **ACF** is missing from the admin sidebar. Any other change to `wp-config.php` is made only after asking, and the agent never prints the file.
 - **Post name permalinks.** In the first task the agent sets permalinks to **Post name** (`/%postname%/`), asking first if a live site already uses another structure. After that task, and after adding post types, taxonomies or shop pages, it reminds you to open **Settings → Permalinks**, check that **Post name** is selected, and click **Save Changes** twice.
 - **A commit after every task, if you want one.** When a task is done, the agent asks whether to commit it, commit and push it, or leave it for now. It asks once whether you want a separate branch per task. If you do, each task is built on its own `feature/{task}` branch (`feature/t1-header-footer`, `feature/t2-homepage`, `feature/t3-events-page`), pushed with `-u`, and ready for a pull request. It stages only the task's files, never secrets, never force-pushes, and never merges or deletes a branch without asking. Commit messages name the task and never include co-author or "Generated with" lines. Each task's branch and commit hash are recorded in `docs/scope.md`.

@@ -1,2 +1,31 @@
+# OS and editors
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.code-workspace
+*.swp
+*~
+
+# Release archives (built by the Release workflow)
 *.zip
+
+# AI agents and MCP: local settings, installed skills, and configs that can hold tokens
+.claude/
+.agents/
+.gemini/
+.cursor/
+.windsurf/
+.codex/
+.mcp.json
+mcp.json
+mcp_config.json
+skills-lock.json
+CLAUDE.local.md
+
+# Dependencies and secrets, if tooling is ever added
+node_modules/
+vendor/
+.env
+.env.*
+*.log
