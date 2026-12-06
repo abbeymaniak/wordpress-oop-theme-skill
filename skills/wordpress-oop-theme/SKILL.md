@@ -62,12 +62,21 @@ Settle these before anything else. Everything after them depends on the answers.
 > - **Not sure yet.**
 >
 > **4. Is this a WooCommerce shop?** Ask this only if you found the WooCommerce plugin or the user mentioned a shop or products: "I found the WooCommerce plugin. Is this a WooCommerce shop?"
+>
+> **5. Which languages will the site use?**
+>
+> - **One language:** the theme is still translation-ready, so its wording can be translated later.
+> - **More than one:** which ones, and which is the main language? Say if any is written right to left (Arabic, Hebrew, Persian, Urdu).
+> - **Not sure yet:** the theme is built translation-ready, and a translation plugin can be added later.
+
+If your question tool takes four questions at a time, ask the languages question in a second round, or with the starter plugins (§0.5).
 
 **Then:**
 - **API:** follow §15 for every route.
 - **Payments:** follow §16. Ask about the provider when the payment task comes up.
 - **WooCommerce:** follow §17.
 - **Custom features:** ask whether each one should be a plugin or part of the theme when you write the scope (§18).
+- **Languages:** every theme follows §19.1–§19.4. A multilingual site also follows §19.5–§19.7, and its translation plugin is offered in the starter plugins.
 - **Plugins:** show the starter plugin list next, grouped by use case (§0.5).
 - Record every answer at the top of `docs/scope.md`.
 
@@ -90,6 +99,7 @@ Settle these before anything else. Everything after them depends on the answers.
 | §11.2 security review, §11.3 review lenses | ✔ | ✔ |
 | §15 APIs, §16 payments, §18 plugin or theme | ✔ | ✔ |
 | §17 WooCommerce | ✔ | ✔ (block templates instead of PHP overrides, §17.2) |
+| §19 translations | ✔ | ✔ (template parts in several languages need Polylang Pro or WPML, §19.5) |
 
 **Before writing any code, establish these facts.** Read them from the repository and ask only if they are missing:
 
@@ -157,7 +167,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 **How to split the work.** Start with the header and footer, then the homepage, then the other pages one by one. Each page is one task, together with every feature that page needs, so each task ends with a working, reviewable page.
 
 1. **T1. Header and footer.** Lay down the foundation first, because the header and footer need it:
-   - **Foundation:** the §3 tree, `style.css`, `functions.php`, `composer.json`, `.gitignore` (§3.6), `WP_ENVIRONMENT_TYPE` set to `'local'` in `wp-config.php` on a local site (§3.6), permalinks set to **Post name** (§8.7), the starter plugins the user picked for T1 (§0.5), `Core` and `Assets` (§9.1 steps 1–2), the WPCS setup (§3.4), the test setup from §14 if the user chose tests, and the WooCommerce class and `woocommerce/` folder (§17) for a shop.
+   - **Foundation:** the §3 tree, `style.css`, `functions.php`, `composer.json`, `.gitignore` (§3.6), `WP_ENVIRONMENT_TYPE` set to `'local'` in `wp-config.php` on a local site (§3.6), permalinks set to **Post name** (§8.7), the starter plugins the user picked for T1 (§0.5), the translation plugin and languages on a multilingual site (§19.5), `Core` and `Assets` (§9.1 steps 1–2), the WPCS setup (§3.4), the test setup from §14 if the user chose tests, and the WooCommerce class and `woocommerce/` folder (§17) for a shop.
    - **Content:** the header and footer words, links and menus from `frontend/` filled into the Customizer settings and menus, and the logo, footer logo and site icon imported into the Media Library and set (§6.7).
    - **Classic:** `header.php`, `footer.php`, the navigation menus (§5.9), the Customizer settings they read (§5.8), and the default templates that wrap them (`index.php`, `page.php`, `single.php`, `archive.php`, `search.php`, `404.php`).
    - **Block:** `theme.json`, `parts/header.html`, `parts/footer.html`, the Navigation block and the default templates (§12).
@@ -192,6 +202,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 - **Tests:** see Testing (or "none")
 - **Git:** one branch per task, `feature/{task}` (or "current branch", or "no commits")
 - **Plugins:** Secure Custom Fields, FluentSMTP, Fluent Forms, Yoast SEO; at launch: LiteSpeed Cache, Duplicator (see §0.5)
+- **Languages:** English only, translation-ready (or: English (main) and German, through Polylang, see §19)
 - **Last updated:** 2026-12-05
 
 ## Progress
@@ -425,7 +436,7 @@ Ask this straight after the §0.1 answers, once the theme type and the other fou
 
 **First, see what's already there:** `wp plugin list --fields=name,status,version`, or the `wp-content/plugins/` folder names. When a group already has an active plugin, keep it, say so, and skip that group. Never offer a second plugin of the same kind: two SEO, caching, SMTP or custom-fields plugins conflict.
 
-**Ask in one round.** Show the whole list in one message and ask the user to reply with their picks, or "recommended". With a question tool, ask one question per group. If the tool takes four questions at a time, ask in two rounds: custom fields, email sending, forms and SEO, then newsletter, caching, migration and local email testing.
+**Ask in one round.** Show the whole list in one message and ask the user to reply with their picks, or "recommended". With a question tool, ask one question per group. If the tool takes four questions at a time, ask in two rounds: custom fields, email sending, forms and SEO, then newsletter, caching, migration and local email testing, then translations if the site has more than one language.
 
 > **Which plugins should the site use?** (★ = recommended)
 >
@@ -474,6 +485,13 @@ Ask this straight after the §0.1 answers, once the theme type and the other fou
 > - **MailHog** (free): the classic mail catcher. It still works, but it hasn't been updated since 2020.
 > - **The one built into your local tool:** Local and DDEV include Mailpit.
 > - **None:** emails from the local site are lost or fail.
+>
+> **9. Translations:** only when the site has more than one language (§0.1 question 5)
+> - ★ **Polylang** (free): each page has a copy per language with its own fields, menus per language, and a language switcher block. Unlimited languages.
+> - **TranslatePress** (free for one extra language): translate the finished page visually, fields and Customizer text included.
+> - **WPML** (paid): for large sites, translation agencies and multilingual shops. You install it from your WPML account.
+>
+> **For the theme's own wording,** whatever the languages: **Loco Translate** (free) lets you translate it in wp-admin. Optional.
 
 **Rules for each group:**
 - **Custom fields:**
@@ -539,6 +557,7 @@ Ask this straight after the §0.1 answers, once the theme type and the other fou
   - turn on JS and CSS minify or combine one setting at a time, and test the menus, sliders and forms after each;
   - clear the cache after each deploy;
   - if the host offers Redis or Memcached, ask the host to turn on the object cache, which core uses (§8.2).
+- **Translations:** the plugin decides where each language's content lives, so it's an architectural choice: record it under **Decisions** (§0.3). Block themes need Polylang Pro or WPML to translate template parts. Set it up in T1, before content is filled, and follow §19.5–§19.6.
 - **Migration:**
   - back up the destination before importing;
   - never replace URLs with SQL or a text editor, because serialized data breaks. The plugin does it, or `wp search-replace 'http://localhost/site' 'https://example.com' --all-tables --dry-run` first, then again without `--dry-run`;
@@ -651,7 +670,7 @@ acme/
 │   ├── fonts/                   # Self-hosted .woff2
 │   └── vendor/{lib}-{version}/  # Pinned third-party front-end libraries
 ├── src/input.css                # CSS source (e.g. Tailwind entry)
-├── languages/
+├── languages/                   # .pot, .po, .mo, .l10n.php and JSON translation files (§19.3)
 ├── composer.json                # "Acme\\": "app/", files: ["app/Helpers/helpers.php"]
 ├── package.json  tailwind.config.js  phpcs.xml.dist
 └── vendor/                      # composer install --no-dev --optimize-autoloader
@@ -705,6 +724,7 @@ Requires PHP: 7.4
 License: GNU General Public License v2 or later
 License URI: LICENSE
 Text Domain: acme
+Domain Path: /languages
 */
 ```
 
@@ -3405,6 +3425,7 @@ Run this before reporting any task as done. Report each failed item with the com
 11f. **Repository:** `.gitignore` has the §3.6 entries, and `wp-config.php`, `.env` and keys aren't tracked (`git ls-files`).
 11g. **Content and setup:** every field, Customizer setting and menu the task created is filled with the design's words and images (§6.7). Content images are in the Media Library with alt text, and no template loads an image from `frontend/`. On a local site, `WP_ENVIRONMENT_TYPE` is set (§3.6) and permalinks are **Post name** (§8.7). The starter plugins picked for this task are installed, active and set up, with no two of the same kind (§0.5).
 11h. **Progress:** every feature of the task is ticked in `docs/scope.md`, the task is ticked in **Progress**, and no architectural choice was made without the user: anything open is listed under **Decisions needed**.
+11i. **Translations:** the §19.7 checks pass, and `languages/acme.pot` is regenerated if the task added or changed wording.
 12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate. `screenshot.png` exists in the theme root and is 1200 × 900 (§3.5). If an existing one is out of date or the wrong size, you asked the user before replacing it, and left it if they said no.
 13. **Report:** update `docs/scope.md` (task status, field inventory, decisions, new tasks), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If the task needs it, remind the user to save permalinks twice, with **Post name** selected (§8.7). If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1). Then ask whether to commit the task (§0.3 step 8), with no attribution lines in the message. Finally, write the scope's **Handoff** and tell the user to reset the context: `/compact` in Antigravity, `/clear` in Claude Code and other agents (§0.3 step 9).
 
@@ -5210,3 +5231,161 @@ AcmePayments\Init::init();
   - the plugin never depends on the theme.
 - **Every other rule still applies:** §5 class pattern, §7 security, §8 performance, §11 checklist with the §11.2 security review, §13 accessibility, and §14 tests.
 - **Repository:** if the theme's repository holds only the theme, the plugin needs its own repository. Tell the user.
+
+## 19. Translations
+
+Every theme is **translation-ready**: all interface wording goes through WordPress's translation functions and can be translated without touching code (§19.1–§19.4). A **multilingual site**, with its content in more than one language, also needs a translation plugin and some theme work (§19.5–§19.7). Ask which one the site needs in §0.1.
+
+### 19.1 Translation-ready strings (every theme)
+
+- **One text domain, the theme slug,** in `style.css` (`Text Domain: acme`, plus `Domain Path: /languages`), in every translation call, in `block.json` (`"textdomain": "acme"`) and in `phpcs.xml.dist` (§3.4).
+- **Load it** in `Core::setup()` on `after_setup_theme`: `load_theme_textdomain( 'acme', ACME_DIR . '/languages' );` (§5.5). Never call translation functions earlier, at file load or in constructors (§5.3).
+- **Only literals:** `__( 'Read more', 'acme' )`, never `__( $label, 'acme' )` or a constant. Text from fields or the database isn't translated with these functions. It's translated through the multilingual plugin (§19.5).
+- **Whole sentences, with placeholders,** never pieces glued together. Use numbered placeholders when there's more than one, so translators can change the order, and a `translators:` comment directly above that says what each one is:
+
+  ```php
+  printf(
+  	/* translators: 1: event title, 2: event date. */
+  	esc_html__( '%1$s starts on %2$s.', 'acme' ),
+  	esc_html( get_the_title() ),
+  	esc_html( wp_date( get_option( 'date_format' ), $event_timestamp ) )
+  );
+  ```
+
+- **Plurals** use `_n()` with the number passed twice, once to choose the form and once to print: `sprintf( esc_html( _n( '%s event', '%s events', $event_count, 'acme' ) ), esc_html( number_format_i18n( $event_count ) ) )`.
+- **The same English word with different meanings** gets a context: `_x( 'Post', 'verb: publish a comment', 'acme' )`.
+- **Dates and numbers** follow the site's language: `wp_date()` with the site's date format, and `number_format_i18n()`. Never `date()` or a hard-coded format.
+- **Escape the translation** like any other output: `esc_html__()`, `esc_attr__()`, or `wp_kses_post( __() )` when the string holds simple HTML. Translations are input from outside the code.
+- **Links inside sentences:** keep the URL out of the string: `sprintf( __( 'Read our <a href="%s">privacy policy</a>.', 'acme' ), esc_url( get_privacy_policy_url() ) )`, escaped with `wp_kses()` allowing only `a[href]`.
+
+### 19.2 Strings in JavaScript
+
+- **Plain scripts with a few strings** (menu toggle labels, "Loading…", "No results"): translate them in PHP and pass them with the script's data (§8.4). They then use the theme's PHP translation files, with no extra files:
+
+  ```php
+  wp_add_inline_script(
+  	'acme-main',
+  	'window.acmeStrings = ' . wp_json_encode(
+  		array(
+  			'openMenu'  => __( 'Open menu', 'acme' ),
+  			'closeMenu' => __( 'Close menu', 'acme' ),
+  			'loading'   => __( 'Loading…', 'acme' ),
+  		)
+  	) . ';',
+  	'before'
+  );
+  ```
+
+  In JavaScript, put them in the page with `textContent` or `setAttribute()`, never `innerHTML`.
+- **Built scripts and custom blocks** use `@wordpress/i18n` (`__( 'Text', 'acme' )`), with `wp-i18n` as a dependency and `wp_set_script_translations( $handle, 'acme', ACME_DIR . '/languages' )`. Blocks registered from `block.json` with a `textdomain` get this automatically. These need JSON translation files (§19.3).
+
+### 19.3 Translation files
+
+```text
+languages/
+├── acme.pot                     # Template of every string, regenerated after string changes
+├── de_DE.po  de_DE.mo           # One pair per language, named by locale only, inside the theme
+├── de_DE.l10n.php               # Faster PHP translation file (WordPress 6.5+)
+└── acme-de_DE-{hash}.json       # Only for scripts that use wp_set_script_translations()
+```
+
+Generate them with WP-CLI from the theme folder:
+
+```bash
+wp i18n make-pot . languages/acme.pot --exclude=frontend,docs,tests,node_modules,vendor
+wp i18n update-po languages/acme.pot languages/      # adds new strings to existing .po files
+wp i18n make-mo languages/
+wp i18n make-php languages/
+```
+
+- `make-pot` also collects the strings in `theme.json`, `block.json` and PHP patterns.
+- **JSON files for scripts** need the text domain in their name, unlike the theme's `.mo` files: copy `de_DE.po` to `acme-de_DE.po`, run `wp i18n make-json languages/acme-de_DE.po --no-purge`, then delete the copy.
+- **Commit** `acme.pot` and every `.po`, `.mo`, `.l10n.php` and `.json` file. `languages/` isn't ignored (§3.6).
+- **Translations installed in `wp-content/languages/themes/`** (by Loco Translate, or from translate.wordpress.org) override the theme's own files. Tell the user, so they know which copy is used.
+- **Regenerate the `.pot`** at the end of every task that adds or changes interface wording, and note it in the report.
+
+**Translating the theme's strings.** Tell the user:
+
+> The theme's wording ("Read more", menu labels, form messages) can be translated without code. Either install **Loco Translate** (free) and open **Loco Translate → Themes → {Theme name}**, or send `languages/acme.pot` to a translator who uses Poedit. The page content itself (fields, posts, menus) is translated separately, in each page.
+
+### 19.4 Layout that survives translation
+
+- **Text grows.** German and Finnish run about 30% longer than English, and some labels double. Buttons, menus, cards and badges wrap or grow instead of clipping: no fixed widths or heights on text containers, and no `white-space: nowrap` on labels longer than a word.
+- **Right-to-left languages** (Arabic, Hebrew, Persian, Urdu):
+  - write CSS with logical properties (`margin-inline-start`, `padding-inline-end`, `inset-inline-start`, `text-align: start`), so the layout mirrors on its own;
+  - mirror direction icons (arrows, "next" chevrons) with `[dir="rtl"] .icon-arrow { transform: scaleX(-1); }`, but not logos, media controls or checkmarks;
+  - add an `-rtl.css` file only for what logical properties can't fix (§8.4), and check with `is_rtl()` in PHP when markup must change.
+- **`<html <?php language_attributes(); ?>>`** in `header.php` (§13.1) sets `lang` and `dir`. Text in another language than the page gets its own `lang` attribute (§13.5).
+- **Test with a real language:** `wp language core install de_DE`, then `wp site switch-language de_DE`. Check every page for overflowing text, then switch back. For RTL, do the same with `ar` or `he_IL`.
+
+### 19.5 Multilingual sites: choose the plugin
+
+The plugin decides where each language's content lives, so record the choice as a **needs decision** (§0.3) if the user hasn't chosen. Offer it in the starter plugins (§0.5, group 9):
+
+| Plugin | How it works | Best when |
+|---|---|---|
+| ★ **Polylang** (free) | Each page, post and term has a linked copy per language, with its own fields. Menus are set per language. Language switcher as a block, widget or menu item. Unlimited languages. | Editors manage content in each language. Classic themes. |
+| **TranslatePress** (free for one extra language; paid for more) | Translates the finished page visually, string by string, including fields and Customizer text. | Small sites with one or two languages, and editors who prefer translating on the page. |
+| **WPML** (paid) | Linked copies per language, with translation management and many integrations. | Large sites, translation agencies, WooCommerce in several languages. |
+
+- **Block themes:** free Polylang translates content, but translating template parts in the Site Editor needs Polylang Pro or WPML. Say so before the user chooses.
+- **Shops:** WooCommerce in several languages needs the plugin's WooCommerce add-on. Check it before choosing.
+- **Language in the URL:** use folders (`/de/`, `/fr/`), the plugins' default. Save permalinks twice after the plugin is set up (§8.7).
+
+### 19.6 Multilingual sites: what the theme does (Polylang)
+
+Guard every Polylang call with `function_exists()`, so the theme works without it. With TranslatePress, the theme needs none of this; with WPML, use its `wpml-config.xml` and functions in the same places.
+
+- **Fields on pages** need nothing: each language's copy of a page has its own field values. The seed (§6.7) fills the default language. If `frontend/` has a version per language, seed each copy and link them with `pll_set_post_language()` and `pll_save_post_translations()`.
+- **Customizer text and other options** are one value for all languages. Register each text setting with Polylang, so editors translate it in **Languages → Translations**, and print it with `pll__()`:
+
+  ```php
+  // In AdminCustomizer, on 'admin_init': Polylang lists registered strings in the admin.
+  if ( function_exists( 'pll_register_string' ) ) {
+  	foreach ( array( 'footer_text', 'contact_label' ) as $setting_id ) {
+  		pll_register_string( $setting_id, (string) get_theme_mod( $setting_id, '' ), 'Acme theme', true );
+  	}
+  }
+  ```
+
+  Then `acme_mod()` (§5.8) returns `function_exists( 'pll__' ) ? pll__( $value ) : $value` for text settings. Images and links that don't change per language stay as they are.
+- **Menus:** assign one menu per language to each location in **Appearance → Menus → Manage Locations**. The theme registers locations as usual (§5.9).
+- **Language switcher:** use Polylang's **Navigation Language Switcher** block or its menu item, styled by the theme. If the design needs custom markup, build it from `pll_the_languages( array( 'raw' => true ) )`:
+
+  ```php
+  <?php $acme_languages = function_exists( 'pll_the_languages' ) ? pll_the_languages( array( 'raw' => true ) ) : array(); ?>
+  <?php if ( count( $acme_languages ) > 1 ) : ?>
+  	<nav class="language-switcher" aria-label="<?php esc_attr_e( 'Language', 'acme' ); ?>">
+  		<ul>
+  			<?php foreach ( $acme_languages as $acme_language ) : ?>
+  				<li>
+  					<a href="<?php echo esc_url( $acme_language['url'] ); ?>" lang="<?php echo esc_attr( $acme_language['slug'] ); ?>" hreflang="<?php echo esc_attr( $acme_language['slug'] ); ?>"<?php echo $acme_language['is_current'] ? ' aria-current="true"' : ''; ?>>
+  						<?php echo esc_html( $acme_language['name'] ); ?>
+  					</a>
+  				</li>
+  			<?php endforeach; ?>
+  		</ul>
+  	</nav>
+  <?php endif; ?>
+  ```
+
+  Show each language's name in that language ("Deutsch", "Français"), never a flag alone: flags stand for countries, not languages.
+- **Pages the theme links to** (a contact page, a terms page chosen in the Customizer) are stored as one page ID. Link to the current language's copy, and fall back to the stored page when it has no translation yet:
+
+  ```php
+  $translated_page_id = function_exists( 'pll_get_post' ) ? (int) pll_get_post( $page_id ) : 0;
+  $page_id            = $translated_page_id ? $translated_page_id : $page_id;
+  ```
+- **Custom post types and taxonomies** appear in **Languages → Settings → Custom post types and Taxonomies**. Tell the user to tick the ones that should be translated. Queries then return the current language's posts on their own.
+- **REST and AJAX requests** don't know the page's language. Send it with the request (`pll_current_language()` passed in the script's data, then a `lang` parameter), and validate it against `pll_languages_list()` in the route's `args` (§15).
+- **Caches** that hold translated text get the language in their key: `acme_event_years_` . `pll_current_language()`. That's still a small fixed set of keys (§8.2).
+- **SEO:** the plugin and the SEO plugin print `hreflang` tags. The theme prints none.
+
+### 19.7 Translation checks
+
+Add these to the task's §11 checks:
+- no literal text between tags or in attributes, except translation calls (§6.4 step 7);
+- every string with a placeholder has a `translators:` comment, and no string is built from pieces;
+- `languages/acme.pot` regenerated, with no PHP warnings from `make-pot`;
+- the pages tested in a longer language, and in an RTL language if the site uses one;
+- on a multilingual site: the switcher goes to the same page in the other language, menus and Customizer text change with the language, and a page with no translation yet behaves as the user chose (hidden from the switcher, or linked to the language's homepage).
