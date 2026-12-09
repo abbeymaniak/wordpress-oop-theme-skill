@@ -13,6 +13,8 @@ These are operating instructions for building and extending WordPress themes, cl
 
 Rules marked **MUST** are not optional. When you touch existing code that breaks a MUST rule, fix that code. Do not rewrite files you were not asked to touch. List any violations you saw in them in your final report.
 
+**The task review is a MUST after every task,** including small single changes. Once the task's checks pass, review its code for **oversights, bugs and bottlenecks** (§11.3) together with the security review (§11.2). List every finding with its recommended fix in one table, and ask the user before fixing anything. If there are none, say so and list what you checked. Never skip it, shorten it to "looks good", or leave it out of the report, including in "run every task" mode and after the conversation was compacted.
+
 **The context reset notice is a MUST after every finished task.** End each message that closes a task with the block below, word for word, as its last block. That's the task report (§0.3 step 7), and your reply after committing the task (step 8). Replace only `{next step}`:
 
 > **Good time to reset the context.** Everything needed to continue is saved in `docs/scope.md`.
@@ -108,7 +110,7 @@ If your question tool takes four questions at a time, ask the languages question
 | §13 accessibility | ✔ | ✔ (§13.8 for block specifics) |
 | §14 tests (if chosen in §0.4) | ✔ | ✔ |
 | §3.6 `.gitignore` and `wp-config.php` | ✔ | ✔ |
-| §11.2 security review, §11.3 review lenses | ✔ | ✔ |
+| §11.2 security review, §11.3 oversight and bug review | ✔ | ✔ |
 | §15 APIs, §16 payments, §18 plugin or theme | ✔ | ✔ |
 | §17 WooCommerce | ✔ | ✔ (block templates instead of PHP overrides, §17.2) |
 | §19 translations | ✔ | ✔ (template parts in several languages need Polylang Pro or WPML, §19.5) |
@@ -174,7 +176,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 
 **When to write a scope:**
 - **Always:** for a new theme, for building from a design (`frontend/`, Figma or Canva), and for any request that needs more than about three tasks.
-- **Small single changes** (one setting, one fix): don't create a scope. If `docs/scope.md` already exists, add the change as a task and mark it done when finished.
+- **Small single changes** (one setting, one fix): don't create a scope. If `docs/scope.md` already exists, add the change as a task and mark it done when finished. Still run the task review (§11.2 and §11.3) on the change and report it.
 
 **Content model first.** Before splitting the work, read every page of the design and list every repeated item: cards, lists, logos, people, FAQs. Classify each one with the content model rule (§6.4): post type, shared setting or page repeater. Whether items appear on other pages decides it, so do it across the whole design, not page by page. Write the result in the scope's **Content model** table. Each post type or shared setting is built in the first task that shows it, and later tasks reuse it. Anything unclear is a **needs decision**: moving saved repeater rows into posts later is a data migration.
 
@@ -234,7 +236,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 - **Asked:** 2026-12-05. **Answer:** waiting.
 
 ## Handoff (read this first in a new session)
-- **For the agent:** end every finished task's report, and your reply after committing it, with the context reset notice, word for word, as the last block (SKILL.md §0.3 step 9).
+- **For the agent:** after every task, run the oversight, bug and security review (SKILL.md §11.2, §11.3) and report each finding with its recommended fix. End every finished task's report, and your reply after committing it, with the context reset notice, word for word, as the last block (SKILL.md §0.3 step 9).
 - **Where we are:** T2 Homepage, in progress. Hero, intro, stats and partners are done; next is the News section.
 - **Branch:** feature/t2-homepage. Last commit: a1b2c3d. Uncommitted: app/Pages/Homepage.php, acf-json/group_home.json.
 - **Next step:** build the News section from `frontend/index.html` (the "Latest news" block), using the `news` post type from T1.
@@ -266,8 +268,8 @@ One or two sentences: what the user asked for.
 ## Testing
 Only if tests are on: the answers from §0.4 (types, tools, environment, approach, CI, focus, data) and the run commands.
 
-## Security
-Findings from §11.2 reviews: ID, finding, decision (fixed with A or B, or ignored as an accepted risk), date.
+## Review findings
+Findings from the task reviews (§11.2 security, §11.3 oversights, bugs and bottlenecks): ID, task, finding, decision (fixed with A or B, or ignored as an accepted risk), date.
 
 ## Tasks
 Status values: to do, in progress, needs decision (D#), blocked (reason), done (date).
@@ -323,7 +325,7 @@ How to handle it:
 2. **Pick the next task:** the first `to do` task whose dependencies are done. If the next task is marked `needs decision`, ask that decision first. Set the task to `in progress` in the task and in **Progress**. If the user chose a branch per task, create or switch to its `feature/{task}` branch now (step 8).
 3. **Build it,** feature by feature, ticking each in `docs/scope.md` as it's done. If an architectural choice comes up, mark it `needs decision` and ask, as above. If tests are on, write the task's tests as agreed in §0.4: before the code for test-first, or straight after.
 4. **Check it.** Run the §11 items that apply to this task, and the test suites (§14.6). A task with a failing check or test stays `in progress`.
-5. **Security review (§11.2).** Act as a security analyst on the task's code. List the findings, ask permission, and go through them as the user chooses.
+5. **Review the task (§11.2 and §11.3), every time.** Act as a security analyst and as a code reviewer on the task's code: look for security flaws, oversights, bugs and bottlenecks. List every finding in one table with its recommended fix, ask permission, and go through them as the user chooses. If there are none, say so and list what you checked. Fixes re-run step 4.
 6. **Update `docs/scope.md`:**
    - tick the task in **Progress** and set it to `done (date)`, check every feature is ticked, and fill in its field inventory;
    - add any decisions taken;
@@ -332,7 +334,7 @@ How to handle it:
 7. **Report and ask.** Send a short message, in this order:
    - what was built;
    - the results of the checks and tests;
-   - the security findings and what was decided for each;
+   - the review findings (security, oversights, bugs, bottlenecks), each with its recommended fix and what was decided, or "no findings" with what was checked;
    - the **Progress** list from `docs/scope.md`, and any decisions still needed;
    - if the task added or changed post types, taxonomies, rewrite rules or shop pages: a reminder to **save permalinks twice** (§8.7);
    - the next task's name;
@@ -3906,7 +3908,7 @@ Run this before reporting any task as done. Report each failed item with the com
 11a. **Editability:** no visible text, link or image is hard-coded. Every button has an editable label and URL, empty fields hide their element or section, and field groups use template or type location rules. Every repeated list is stored as the scope's **Content model** says (§6.4): no repeater is copied into several page field groups, and lists shown on more than one page come from a post type or a shared setting.
 11b. **Accessibility:** run the §13.9 checks. Report any check you couldn't run as "Not verified".
 11c. **Tests:** if `docs/scope.md` says tests are on, run every chosen suite (§14.6). All tests pass, and the task's new behaviour has tests.
-11d. **Security review:** §11.2 was run for this task. Every finding is fixed, or recorded in `docs/scope.md` as an accepted risk. Private documents and images aren't reachable by their direct URL: a request without logging in returns 403 (§7.9).
+11d. **Task review:** §11.2 (security) and §11.3 (oversights, bugs, bottlenecks) were run for this task. Every finding is fixed, or recorded in `docs/scope.md` as an accepted risk. Private documents and images aren't reachable by their direct URL: a request without logging in returns 403 (§7.9).
 11e. **Names:** no single-letter or vague variable names in PHP or JS (§3.2).
 11f. **Repository:** `.gitignore` has the §3.6 entries, and `wp-config.php`, `.env`, keys, MCP configs and agent folders aren't tracked (`git ls-files`).
 11g. **Content and setup:** every field, Customizer setting and menu the task created is filled with the design's words and images (§6.7). Content images are in the Media Library with alt text, and no template loads an image from `frontend/`. On a local site, `WP_ENVIRONMENT_TYPE` is set (§3.6) and permalinks are **Post name** (§8.7). The starter plugins picked for this task are installed, active and set up, with no two of the same kind (§0.5).
@@ -3992,10 +3994,10 @@ When a feature task passes its checks, and before you mark it done, act as a **c
 | Payments | Amount taken from the request, unverified webhooks, no idempotency (§16) |
 | Dependencies | `composer audit` and `npm audit --omit=dev` if those tools are available; third-party scripts not pinned |
 
-Apply the review lenses too (§11.3): **oversights, bugs and bottlenecks** in the same code.
+Run the §11.3 review in the same pass: **oversights, bugs and bottlenecks** in the same code. Report both in one table.
 
 **Report, then ask permission. Never fix anything before the user chooses.**
-1. **List the findings** in a table: ID (`S1`, `S2`, …), severity (critical, high, medium, low), title, `file:line`, and what an attacker could do. If there are none, say "No security findings" and list what you checked.
+1. **List the findings** in one table: ID (`S1` for security, `O1` for oversights, `B1` for bugs, `P1` for bottlenecks), severity (critical, high, medium, low), title, `file:line`, what can go wrong (for security, what an attacker could do), and the **recommended fix**. Sort by severity. If there are none, say "No findings" and list what you checked.
 2. **Ask** (with your question tool):
    - **Fix all, with the recommended solution for each:** apply every fix, then report.
    - **Go through them one by one:** you choose each solution.
@@ -4008,11 +4010,13 @@ Apply the review lenses too (§11.3): **oversights, bugs and bottlenecks** in th
 
    If the user ignores a **critical** finding, repeat the warning once in one sentence, then respect the choice.
 4. **Apply the chosen fixes.** Re-run the task's §11 checks and tests, and confirm each fixed finding is closed.
-5. **Record each finding in a `## Security` section of `docs/scope.md`:** ID, finding, decision (fixed with A or B, or ignored), and the date. Ignored findings stay listed as **accepted risks**, and you repeat them in the final report.
+5. **Record each finding in the `## Review findings` section of `docs/scope.md`:** ID, finding, decision (fixed with A or B, or ignored), and the date. Ignored findings stay listed as **accepted risks**, and you repeat them in the final report.
 
-### 11.3 Every review checks oversights, bugs and bottlenecks
+### 11.3 Oversight and bug review after every task
 
-Every review in this skill uses these three lenses on top of its own rules: §0.2 audits, §9.6 refactors, §11.1 second-model reviews and §11.2 security reviews.
+**MUST, after every task,** including small single changes, once the task's checks pass. Run it in the same pass as the §11.2 security review, report both in one table, and follow the same steps: list, ask, fix as the user chooses, record. Every other review in this skill uses these lenses too: §0.2 audits, §9.6 refactors and §11.1 second-model reviews.
+
+**Scope:** the files the task changed, plus anything they call or that calls them. Read the code again as a reviewer, not as its author: open each changed file, and compare it with the task's features in `docs/scope.md` and with the design.
 
 - **Oversights:** what the task or scope asked for but the code doesn't do. Look for:
   - unhandled states: empty fields, no results, logged-out users, a missing plugin, failed remote calls;
@@ -4030,7 +4034,10 @@ Every review in this skill uses these three lenses on top of its own rules: §0.
   - large or render-blocking assets;
   - work done on every request that could run once, on save or on a schedule.
 
-Report each finding with `file:line`, which lens found it, a concrete failure scenario, and a fix.
+- **Recommended fixes:** every finding gets one, specific enough to apply: what changes, in which file, and any trade-off. Where there's a real alternative, give it as option B (§11.2 step 3).
+- **Outside the task:** problems you notice in code the task didn't touch are listed as new tasks in `docs/scope.md`, not fixed silently (§0.3 step 6).
+
+Report each finding with its ID (`O1`, `B1`, `P1`), `file:line`, a concrete failure scenario (input or state, then the result), and the recommended fix. "No findings" is a valid result only with the list of what you checked.
 
 ---
 
