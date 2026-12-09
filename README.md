@@ -92,6 +92,12 @@ When an agent works on a WordPress theme, the skill gives it:
   - when to write them, whether to run them on GitHub, what to cover, which PHP versions and what test content.
 
   It then sets the tests up in the first task and writes tests with every page.
+- **The right home for every repeated list.** Before building any repeater, the agent sorts each repeated item in the design into one of three kinds, across all pages, and records it in a **Content model** table in `docs/scope.md`:
+  - **a post type with a taxonomy** when items appear on more than one page, grow over time or number more than about 10, or need categories, search, their own URL, ordering or translation item by item (branches, FAQs, team members, jobs, downloads). It comes with ordering, a "featured on homepage" switch and admin columns;
+  - **a shared setting** (Customizer or a **Site Options** page) shown through one partial, when the same small block of 3 to 8 items repeats on several pages (licence badges, trust logos, social links);
+  - **a page repeater** only for small, fixed sets that belong to one page (hero highlights, quick-link cards).
+
+  The same repeater is never copied into several pages' fields.
 - **HTML-to-WordPress conversion with everything editable.** Put the design's static HTML in the theme's `frontend/` folder, and the agent converts it page by page:
   - **Classic:** every heading, paragraph, image and repeatable card becomes an ACF field. Every button gets a **label input and a link input** (ACF Link field). Field groups are saved as `acf-json`.
   - **Block:** sections become patterns of core blocks that editors edit in place. Custom blocks (ACF blocks or native) handle live data, and design colours and fonts go into `theme.json`.

@@ -139,7 +139,7 @@ When this skill runs on a theme that already exists:
 2. **Structure:** how the theme compares with §3. Look at the `app/` classes and `Init.php` registries, the size of `functions.php`, and where templates and partials live.
 3. **Inventory:**
    - templates and the pages that use them;
-   - post types, taxonomies and ACF field groups;
+   - post types, taxonomies and ACF field groups, noting any repeater copied into several page field groups, or a page repeater that should be a post type (§6.4, content model);
    - menus, Customizer settings and blocks;
    - endpoints (`register_rest_route`, `wp_ajax_`, `admin_post_`) and forms.
 4. **Plugins that matter:** ACF or Secure Custom Fields, WooCommerce, payment, forms, email sending, SEO, caching, migration and security plugins. Read the `wp-content/plugins/` folder names, or use `wp plugin list` if WP-CLI is available. Note which §0.5 groups have no plugin.
@@ -175,6 +175,8 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 **When to write a scope:**
 - **Always:** for a new theme, for building from a design (`frontend/`, Figma or Canva), and for any request that needs more than about three tasks.
 - **Small single changes** (one setting, one fix): don't create a scope. If `docs/scope.md` already exists, add the change as a task and mark it done when finished.
+
+**Content model first.** Before splitting the work, read every page of the design and list every repeated item: cards, lists, logos, people, FAQs. Classify each one with the content model rule (§6.4): post type, shared setting or page repeater. Whether items appear on other pages decides it, so do it across the whole design, not page by page. Write the result in the scope's **Content model** table. Each post type or shared setting is built in the first task that shows it, and later tasks reuse it. Anything unclear is a **needs decision**: moving saved repeater rows into posts later is a data migration.
 
 **How to split the work.** Start with the header and footer, then the homepage, then the other pages one by one. Each page is one task, together with every feature that page needs, so each task ends with a working, reviewable page.
 
@@ -241,6 +243,16 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
   - WP-CLI needs `WP_CLI_PHP=/Applications/XAMPP/xamppfiles/bin/php`, and MySQL must be running.
   - The seed for this task is `docs/seed/t2-homepage.php`; run it again after adding fields.
 - **Not checked yet:** the browser accessibility check for T2.
+
+## Content model
+Every repeated item in the design, classified with §6.4 before any repeater is built.
+
+| Content | Appears on | Stored as | Why |
+|---|---|---|---|
+| Branches | Home, Contact | post type `branch`, taxonomy `region`, `featured_on_home` | on two pages, list grows |
+| FAQs | Home, FAQs page | post type `faq`, taxonomy `faq_topic` with `display_order` | on two pages, more than 10, grouped |
+| Licence badges | Home, About, footer | Site Options repeater, `_partials/_licence-badges.php` | same 5 badges on three pages |
+| Hero highlights | Home | page repeater `hero_highlights` (max 3) | this page only, fixed count |
 
 ## Goal
 One or two sentences: what the user asked for.
@@ -679,6 +691,7 @@ acme/
 │   │   ├── Assets.php           # Site-wide styles/scripts, fonts, preloads
 │   │   ├── AdminCustomizer.php  # Customizer panels, sections, settings, controls
 │   │   ├── Menus.php            # Menu locations, parent-item highlighting, optional menu seeding
+│   │   ├── SiteOptions.php      # Appearance → Site Options, for lists shared by several pages (§6.4)
 │   │   └── MenuWalker.php       # Custom Walker_Nav_Menu (if needed)
 │   ├── Pages/
 │   │   ├── Init.php             # Registry: boots every page class
@@ -2584,7 +2597,7 @@ The design arrives as static HTML in the theme's `frontend/` folder: `frontend/i
 | Text with bold, italics or links | ACF **WYSIWYG** (basic toolbar, `media_upload: 0`) | Page edit screen | `wp_kses_post()` |
 | **Button or text link** | ACF **Link** (`return_format: array`). One field gives **Link Text**, **URL** and **Open in a new tab**. | Page edit screen | `acme_the_link()` |
 | Image, including section backgrounds | ACF **Image** (`return_format: id`), with the design's image imported and set (§6.7) | Page edit screen | `wp_get_attachment_image()`, or a CSS custom property for a true background (§6.7) |
-| Repeated cards, stats, steps, logos | ACF **Repeater** (Secure Custom Fields or ACF PRO, §0.5), with sub fields for each element of one card and `min`/`max` from the design. Every row from the design is filled in, words and images (§6.7). | Page edit screen | `foreach` |
+| Repeated cards, stats, steps, logos, people, FAQs | **Classify first** with the content model rule below: a post type, a shared setting, or a page repeater. A page repeater is an ACF **Repeater** (Secure Custom Fields or ACF PRO, §0.5), with sub fields for each element of one card and `min`/`max` from the design. Every item from the design is filled in, words and images (§6.7). | Post type screens, Site Options, or the page edit screen | `WP_Query`, the shared partial, or `foreach` |
 | Hand-picked posts (featured news) | ACF **Relationship** (`return_format: id`, `min`/`max`) | Page edit screen | one `WP_Query` with `post__in` (§8.1) |
 | Latest posts or events | `WP_Query` in the page class. The heading, intro and "view all" link are fields. | Page edit screen | §6.2 |
 | Video | ACF **oEmbed** or **URL** | Page edit screen | `wp_oembed_get( esc_url_raw( $url ) )`, echoed as returned (below) |
@@ -2594,10 +2607,65 @@ The design arrives as static HTML in the theme's `frontend/` folder: `frontend/i
 | Decorative shapes, patterns, UI icons that never change | Theme files in `assets/images/` (not content) | n/a | `<img>` with width, height and `alt=""` |
 | Interface wording ("Read more", "No results", aria labels) | Translatable strings, e.g. `esc_html_e()`. Make them Customizer settings only if the user asks. | Translation files | `esc_html_e()` |
 
+**Content model: post type, shared setting or page repeater (MUST).** Before you create any repeater, classify the content. Look at the whole design, not only the page you're on, and use the scope's **Content model** table (§0.3) when it exists. Take the first tier that fits:
+
+1. **Custom post type, with a taxonomy,** when any of these apply:
+   - the items appear on more than one page (branches on Home and Contact, FAQs on Home and the FAQs page);
+   - the list grows over time, or has more than about 8 to 10 entries (leadership members, open roles, downloads and resources, branches, FAQs);
+   - the items need grouping or filtering by category, site-wide search, their own URL, a set order, or translation item by item on a multilingual site (§19.6).
+
+   Build it as in §5.7, and add:
+   - **a hierarchical taxonomy for grouping.** When the groups appear as sections in a set order, give its terms a `display_order` number (term meta, registered with `register_term_meta()`, `type` `integer`, `show_in_rest`) and sort the sections by it;
+   - **item order with `menu_order`:** add `page-attributes` to `supports` and query with `'orderby' => array( 'menu_order' => 'ASC', 'title' => 'ASC' )`;
+   - **a `featured_on_home` True/False field** when only some items appear on the homepage. The homepage queries `'meta_key' => 'featured_on_home', 'meta_value' => '1'`, bounded by `posts_per_page`;
+   - **admin columns:** `show_admin_column => true` on its taxonomies, plus columns for the key fields (featured, order) through `manage_{post_type}_posts_columns` and `manage_{post_type}_posts_custom_column`, escaped;
+   - **no URL when the items have no page of their own** (FAQs, branches): `'public' => false, 'show_ui' => true, 'show_in_rest' => true`, and no single template.
+
+   The page shows the items through a bounded `WP_Query` in its page class (§8.1). The page's own fields keep the section heading, intro and "view all" link.
+2. **Shared setting, rendered by one partial,** when the same compact block (3 to 8 items, no detail pages, no search or filtering) repeats unchanged on several pages: licence badges, trust logos, a contact bar, social links.
+   - **Store it once.** A fixed set of values (social links, contact details) goes in the Customizer (§5.8). A list editors add to or reorder goes on a **Site Options** page: register it in code with `acf_add_options_sub_page()` under **Appearance**, with `capability` `edit_theme_options`, and keep its field group in `acf-json/` with the location `options_page == acme-site-options`. Secure Custom Fields and ACF PRO both include Options pages (§0.5).
+   - **Register the page** in `app/Core/SiteOptions.php`, booted from `Core` (§5.5):
+
+     ```php
+     /**
+      * Register hooks.
+      */
+     protected function hooks() {
+     	add_action( 'acf/init', array( $this, 'register_page' ) );
+     }
+
+     /**
+      * Appearance → Site Options, for lists shared by several pages.
+      */
+     public function register_page() {
+     	if ( ! function_exists( 'acf_add_options_sub_page' ) ) {
+     		return;
+     	}
+     	acf_add_options_sub_page(
+     		array(
+     			'page_title'  => __( 'Site Options', 'acme' ),
+     			'menu_title'  => __( 'Site Options', 'acme' ),
+     			'menu_slug'   => 'acme-site-options',
+     			'parent_slug' => 'themes.php',
+     			'capability'  => 'edit_theme_options',
+     		)
+     	);
+     }
+     ```
+
+     Read it with `acme_field( 'licence_badges', 'option', array() )`, and check `is_array()` before looping.
+   - **Render it through one partial,** `_partials/_{name}.php` (§6.3), included wherever the block appears.
+   - **On a multilingual site,** register its text with Polylang and print it with `pll__()` (§19.6).
+   - **Block themes:** a template part, `parts/{name}.html`, placed in each template that shows it (§12.6).
+   - **Never copy the same repeater into several page field groups.**
+3. **Page repeater (ACF or SCF), only** when the items belong to one page's layout, the count is small and fixed, and they'll never be reused, filtered or searched elsewhere: a hero highlights strip, four quick-link cards, a core values grid. Set `min` and `max` from the design.
+
+If the tier isn't clear, ask, and record it as a **needs decision** (§0.3). In an existing theme, don't move saved repeater content into posts without asking: list it as an audit finding and a candidate task (§0.2).
+
 **Buttons always have two inputs, a label and a link.** Use one ACF Link field per button. An empty Link field means the button isn't rendered. Never hard-code either part, and never render `href="#"`. Themes that already use separate text and URL fields keep them, because the data is already saved, and render the button only when both are filled.
 
 **Conversion steps for one page:**
-1. **Inventory.** For each section of the HTML file, list every text, button or link, image and repeated item. Name the fields `{section}_{element}` (`hero_title`, `hero_button`, `stats_items`). Include this inventory in your report.
+1. **Inventory.** For each section of the HTML file, list every text, button or link, image and repeated item. Name the fields `{section}_{element}` (`hero_title`, `hero_button`, `stats_items`). Mark each repeated item with its tier from the content model (above). Include this inventory in your report.
 2. **Shared parts first.** Move the header and footer markup into `header.php`, `footer.php` and `_partials/` once. Their content comes from the Customizer and menus.
 3. **Field group.** Create one field group per page template in `acf-json/` (§6.5), with one tab per section, in page order. Give every field instructions, and use the design's own text as the `default_value`. Then fill every field on the page with the design's words and images, repeater rows included (§6.7). A `default_value` alone isn't enough: it isn't saved, and repeaters and images have none.
 4. **Getter.** Add `get_contents( $page_id )` to the page class. It returns every field with a typed fallback.
@@ -2783,7 +2851,9 @@ Every field, setting and menu you create is filled with the design's own content
 | Paragraphs | the Textarea field, paragraphs separated by a blank line |
 | Text with bold, italics or links | the WYSIWYG field, keeping only the `<strong>`, `<em>`, `<a>` and `<br>` tags |
 | Button or link | the Link field: `array( 'title' => …, 'url' => …, 'target' => '' )`. Use `_blank` only where the HTML has `target="_blank"`. Turn links to other `frontend/` pages into the matching WordPress page URL (`get_permalink()`). Leave `#` or empty links empty, and list them in the report. |
-| Every repeated item (card, stat, step, slide, logo) | one repeater row each, with all its sub fields, in the HTML's order |
+| Every repeated item (card, stat, step, slide, logo) in a page repeater | one repeater row each, with all its sub fields, in the HTML's order |
+| Items classified as a post type (branches, FAQs, people) | one post each, with its fields, its terms, `menu_order` in the HTML's order, and `featured_on_home` set for the items the homepage shows. Create each term once, with its `display_order`. |
+| A shared block on a Site Options page | its repeater rows, filled once, on the options page (`update_field( 'licence_badges', $rows, 'option' )`) |
 | Header and footer text, contact details, social links | their Customizer settings (`set_theme_mod()`) |
 | Navigation links | a menu assigned to the location: `wp menu create "Primary"`, `wp menu item add-post` for pages that exist and `wp menu item add-custom` for other links, then `wp menu location assign`, only for empty locations (§5.9 option 3) |
 | Page title | the page's own title |
@@ -3833,7 +3903,7 @@ Run this before reporting any task as done. Report each failed item with the com
 9. **Images:** media is output through `wp_get_attachment_image()` with registered sizes, and the hero has `fetchpriority="high"` without lazy-loading.
 10. **Resilience:** with `WP_DEBUG` and `WP_DEBUG_LOG` on, load each affected template. `debug.log` gets no new notices, including the 6.7 early-translation notice. On a local site only, deactivate ACF briefly, if used: there are no fatals. On any other site, ask first, or skip it and report "Not verified".
 11. **Endpoints:** call each new route with a valid request (200), an out-of-range or invalid parameter (400), and, for protected routes, no auth (401 or 403).
-11a. **Editability:** no visible text, link or image is hard-coded. Every button has an editable label and URL, empty fields hide their element or section, and field groups use template or type location rules.
+11a. **Editability:** no visible text, link or image is hard-coded. Every button has an editable label and URL, empty fields hide their element or section, and field groups use template or type location rules. Every repeated list is stored as the scope's **Content model** says (§6.4): no repeater is copied into several page field groups, and lists shown on more than one page come from a post type or a shared setting.
 11b. **Accessibility:** run the §13.9 checks. Report any check you couldn't run as "Not verified".
 11c. **Tests:** if `docs/scope.md` says tests are on, run every chosen suite (§14.6). All tests pass, and the task's new behaviour has tests.
 11d. **Security review:** §11.2 was run for this task. Every finding is fixed, or recorded in `docs/scope.md` as an accepted risk. Private documents and images aren't reachable by their direct URL: a request without logging in returns 403 (§7.9).
@@ -4258,7 +4328,7 @@ If the design comes from Figma or Canva, take the input steps from §6.6 first.
 1. Inventory the sections as in §6.4 step 1.
 2. **Design tokens.** Put colours, fonts, font sizes, spacing and content widths from the design's CSS into `theme.json` (§12.2).
 3. **Chrome.** The header and footer become `parts/header.html` and `parts/footer.html`. Use Site Logo, Navigation and Social Links blocks, with contact details as Paragraph blocks. Import the logo and site icon, and fill the Navigation block with the design's links (§6.7).
-4. **Sections.** Each static section becomes a pattern of core blocks (§12.3). Sections with live data or complex behaviour become a custom block (§12.4). Repeated cards become Columns, or a Query Loop when the cards are posts.
+4. **Sections.** Each static section becomes a pattern of core blocks (§12.3). Sections with live data or complex behaviour become a custom block (§12.4). Classify repeated items with the content model rule first (§6.4): a post type becomes a Query Loop, a shared block becomes a template part, and a page-only set becomes Columns in the page's pattern.
 5. **Templates.** `templates/front-page.html` or `page-{name}.html` holds the header part, `core/post-content` (and any query blocks) and the footer part. Starter patterns provide the page's sections.
 6. **Styling.** Match the design with `theme.json` and block supports first. Add per-block CSS with `wp_enqueue_block_style( 'core/{block}', array( 'handle' => 'acme-{block}', 'src' => …, 'path' => … ) )`, which loads only when that block is on the page. For anything left over, use a custom class name on the block.
 7. **Audit:** no copy, links or images live in `render.php` or templates. Everything is in blocks, patterns or fields.
