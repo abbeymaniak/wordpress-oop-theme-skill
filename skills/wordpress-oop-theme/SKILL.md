@@ -15,6 +15,8 @@ Rules marked **MUST** are not optional. When you touch existing code that breaks
 
 **The task review is a MUST after every task,** including small single changes. Once the task's checks pass, review its code for **oversights, bugs and bottlenecks** (§11.3) together with the security review (§11.2). List every finding with its recommended fix in one table, and ask the user before fixing anything. If there are none, say so and list what you checked. Never skip it, shorten it to "looks good", or leave it out of the report, including in "run every task" mode and after the conversation was compacted.
 
+**The end-of-task gate is a MUST after every completed task** (§11.4), before it's marked done or committed: an independent check by a second model, every active language, a live browser sweep on desktop and mobile, and a locally installed Lighthouse on mobile and desktop, across all pages completed so far. Its findings go in the same table as the task review. Report real numbers only, and mark anything you couldn't run as **Not verified**.
+
 **The context reset notice is a MUST after every finished task.** End each message that closes a task with the block below, word for word, as its last block. That's the task report (§0.3 step 7), and your reply after committing the task (step 8). Replace only `{next step}`:
 
 > **Good time to reset the context.** Everything needed to continue is saved in `docs/scope.md`.
@@ -110,7 +112,7 @@ If your question tool takes four questions at a time, ask the languages question
 | §13 accessibility | ✔ | ✔ (§13.8 for block specifics) |
 | §14 tests (if chosen in §0.4) | ✔ | ✔ |
 | §3.6 `.gitignore` and `wp-config.php` | ✔ | ✔ |
-| §11.2 security review, §11.3 oversight and bug review | ✔ | ✔ |
+| §11.2 security review, §11.3 oversight and bug review, §11.4 end-of-task gate | ✔ | ✔ |
 | §15 APIs, §16 payments, §18 plugin or theme | ✔ | ✔ |
 | §17 WooCommerce | ✔ | ✔ (block templates instead of PHP overrides, §17.2) |
 | §19 translations | ✔ | ✔ (template parts in several languages need Polylang Pro or WPML, §19.5) |
@@ -176,7 +178,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 
 **When to write a scope:**
 - **Always:** for a new theme, for building from a design (`frontend/`, Figma or Canva), and for any request that needs more than about three tasks.
-- **Small single changes** (one setting, one fix): don't create a scope. If `docs/scope.md` already exists, add the change as a task and mark it done when finished. Still run the task review (§11.2 and §11.3) on the change and report it.
+- **Small single changes** (one setting, one fix): don't create a scope. If `docs/scope.md` already exists, add the change as a task and mark it done when finished. Still run the task review (§11.2 and §11.3) and the end-of-task gate (§11.4) and report them. For a change that touches no shared component, the gate covers only the pages it affects.
 
 **Content model first.** Before splitting the work, read every page of the design and list every repeated item: cards, lists, logos, people, FAQs. Classify each one with the content model rule (§6.4): post type, shared setting or page repeater. Whether items appear on other pages decides it, so do it across the whole design, not page by page. Write the result in the scope's **Content model** table. Each post type or shared setting is built in the first task that shows it, and later tasks reuse it. Anything unclear is a **needs decision**: moving saved repeater rows into posts later is a data migration.
 
@@ -201,7 +203,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
    - for a custom feature (§18), whether it's built as a plugin or in the theme, decided when you write the scope.
 
    A feature that several pages share is built in the first page task that needs it. Later page tasks reuse it and say so under **Reuses**.
-4. **Last task. Finish:** run the full §11 checklist across the theme and the §11.1 second-model review, then write the final report. If the site moves to staging or production, add a **Launch** task after it: the caching and migration plugins and their rules (§0.5), search engines allowed on production only, and the checks after the move.
+4. **Last task. Finish:** run the full §11 checklist and the §11.4 gate across the whole theme, then write the final report. If the site moves to staging or production, add a **Launch** task after it: the caching and migration plugins and their rules (§0.5), search engines allowed on production only, and the checks after the move.
 
 **Page order.** The homepage always comes first, as T2, after the foundation, header, footer and default templates in T1. Propose an order for the remaining pages, and let the user change it.
 
@@ -219,6 +221,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 - **Git:** one branch per task, `feature/{task}` (or "current branch", or "no commits")
 - **Plugins:** Secure Custom Fields, FluentSMTP, Fluent Forms, Yoast SEO; at launch: LiteSpeed Cache, Duplicator (see §0.5)
 - **Languages:** English only, translation-ready (or: English (main) and German, through Polylang, see §19)
+- **QA tools:** Playwright with axe, Lighthouse 13 (to install as dev dependencies, see §11.4)
 - **Last updated:** 2026-12-05
 
 ## Progress
@@ -236,7 +239,7 @@ Plan before you write any code. Write the plan to `docs/scope.md` in the theme r
 - **Asked:** 2026-12-05. **Answer:** waiting.
 
 ## Handoff (read this first in a new session)
-- **For the agent:** after every task, run the oversight, bug and security review (SKILL.md §11.2, §11.3) and report each finding with its recommended fix. End every finished task's report, and your reply after committing it, with the context reset notice, word for word, as the last block (SKILL.md §0.3 step 9).
+- **For the agent:** after every task, run the oversight, bug and security review and the end-of-task gate (SKILL.md §11.2–§11.4: second model, every language, browser sweep, Lighthouse) and report each finding with its recommended fix. End every finished task's report, and your reply after committing it, with the context reset notice, word for word, as the last block (SKILL.md §0.3 step 9).
 - **Where we are:** T2 Homepage, in progress. Hero, intro, stats and partners are done; next is the News section.
 - **Branch:** feature/t2-homepage. Last commit: a1b2c3d. Uncommitted: app/Pages/Homepage.php, acf-json/group_home.json.
 - **Next step:** build the News section from `frontend/index.html` (the "Latest news" block), using the `news` post type from T1.
@@ -269,7 +272,7 @@ One or two sentences: what the user asked for.
 Only if tests are on: the answers from §0.4 (types, tools, environment, approach, CI, focus, data) and the run commands.
 
 ## Review findings
-Findings from the task reviews (§11.2 security, §11.3 oversights, bugs and bottlenecks): ID, task, finding, decision (fixed with A or B, or ignored as an accepted risk), date.
+Findings from the task reviews and the end-of-task gate (§11.2–§11.4): ID, task, finding, decision (fixed with A or B, or ignored as an accepted risk), date. Then the latest Lighthouse scores per template, mobile and desktop, with the date.
 
 ## Tasks
 Status values: to do, in progress, needs decision (D#), blocked (reason), done (date).
@@ -325,7 +328,7 @@ How to handle it:
 2. **Pick the next task:** the first `to do` task whose dependencies are done. If the next task is marked `needs decision`, ask that decision first. Set the task to `in progress` in the task and in **Progress**. If the user chose a branch per task, create or switch to its `feature/{task}` branch now (step 8).
 3. **Build it,** feature by feature, ticking each in `docs/scope.md` as it's done. If an architectural choice comes up, mark it `needs decision` and ask, as above. If tests are on, write the task's tests as agreed in §0.4: before the code for test-first, or straight after.
 4. **Check it.** Run the §11 items that apply to this task, and the test suites (§14.6). A task with a failing check or test stays `in progress`.
-5. **Review the task (§11.2 and §11.3), every time.** Act as a security analyst and as a code reviewer on the task's code: look for security flaws, oversights, bugs and bottlenecks. List every finding in one table with its recommended fix, ask permission, and go through them as the user chooses. If there are none, say so and list what you checked. Fixes re-run step 4.
+5. **Review the task and run the gate (§11.2–§11.4), every time.** Act as a security analyst and as a code reviewer on the task's code: look for security flaws, oversights, bugs and bottlenecks. Then run the end-of-task gate across every page completed so far: the second-model check, every language, the browser sweep, and Lighthouse. List the scores and every finding in one table with its recommended fix, ask permission once, and go through them as the user chooses. If there are none, say so and list what you checked. Fixes re-run step 4 and the affected parts of the gate.
 6. **Update `docs/scope.md`:**
    - tick the task in **Progress** and set it to `done (date)`, check every feature is ticked, and fill in its field inventory;
    - add any decisions taken;
@@ -334,7 +337,8 @@ How to handle it:
 7. **Report and ask.** Send a short message, in this order:
    - what was built;
    - the results of the checks and tests;
-   - the review findings (security, oversights, bugs, bottlenecks), each with its recommended fix and what was decided, or "no findings" with what was checked;
+   - the performance scores, mobile and desktop, and anything **Not verified** (§11.4);
+   - the review findings (security, oversights, bugs, performance, accessibility, languages), each with its recommended fix and what was decided, or "no findings" with what was checked;
    - the **Progress** list from `docs/scope.md`, and any decisions still needed;
    - if the task added or changed post types, taxonomies, rewrite rules or shop pages: a reminder to **save permalinks twice** (§8.7);
    - the next task's name;
@@ -655,7 +659,7 @@ Ask before each action in the middle column, in plain words, and wait for the an
 | On a **local or development** site only: Post name permalinks on a new site (§8.7), filling **empty** fields and importing the design's images (§6.7), creating the pages a task needs, creating the design's menus in **empty** locations with WP-CLI (§5.9 option 3) | Deleting anything: files outside the task, posts, media, users, branches, database tables | Downloading paid plugins from anywhere but the vendor, or asking for licence keys in the chat (§0.5) |
 | | Git: commit, push, merge, rebase, creating or deleting branches (§0.3 step 8) | |
 | | Database export or import, `search-replace`, migrations (§0.5) | |
-| | Sending code or site data to another provider or outside service (§11.1) | |
+| | Sending code or site data to another provider or outside service (§11.1). | |
 
 Check the environment before any write with WP-CLI: `wp eval 'echo wp_get_environment_type();'`. Treat anything other than `local` or `development` as live.
 
@@ -968,6 +972,7 @@ Thumbs.db
 /coverage/
 /test-results/
 /playwright-report/
+/lighthouse-reports/
 ```
 
 - **AI agent and MCP files** are personal: each person's agent settings, the skills they installed (`skills-lock.json`, `.agents/`, `.claude/skills/`), and MCP server configs (`.mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`, Antigravity's `mcp_config.json`), which often hold API tokens. If the team deliberately shares one, such as a project `.mcp.json` without secrets, remove that line and say so. The project's own rules files, `AGENTS.md` and `CLAUDE.md`, stay tracked.
@@ -2753,6 +2758,7 @@ Write field groups as JSON files in `acf-json/`, one file per group, named `{gro
 - **Location by template or type, never by page ID.** Use `page_template == page-{name}.php`, `page_type == front_page`, `post_type == event`, or `block == acme/{name}`. Page IDs differ between local, staging and production.
 - **Keys** are permanent and unique: `group_{page}` and `field_{page}_{name}` (for example, `field_home_hero_title`). Never change or reuse an existing field's key, because saved values are linked to it.
 - **Return formats:** Image → `id`, Link → `array`, Relationship and Post Object → `id`.
+- **Labels in plain words.** Editors aren't designers: "Small text above the title", not "Eyebrow"; "Button", not "CTA"; "Top banner", not "Hero", unless the user already uses that word. This covers field, tab, block and Customizer labels. Field names and keys can keep the design's terms.
 - Every field gets `instructions` saying where it appears. Required content gets `"required": 1`. Text gets a `maxlength` matched to the design, instead of truncating in PHP.
 - Repeater sub fields carry `"parent_repeater": "{repeater key}"`.
 - Set `modified` to the current Unix time whenever you change a file, so other environments detect the change.
@@ -2762,7 +2768,7 @@ Write field groups as JSON files in `acf-json/`, one file per group, named `{gro
 	"key": "group_home",
 	"title": "Homepage",
 	"fields": [
-		{ "key": "field_home_tab_hero", "label": "Hero", "name": "", "type": "tab", "placement": "top" },
+		{ "key": "field_home_tab_hero", "label": "Top banner", "name": "", "type": "tab", "placement": "top" },
 		{ "key": "field_home_hero_title", "label": "Title", "name": "hero_title", "type": "text", "required": 1, "maxlength": 80, "default_value": "Welcome to the alumni network", "instructions": "Large heading at the top of the page." },
 		{ "key": "field_home_hero_text", "label": "Text", "name": "hero_text", "type": "textarea", "rows": 3, "new_lines": "", "maxlength": 220, "instructions": "Short paragraph under the heading." },
 		{ "key": "field_home_hero_button", "label": "Button", "name": "hero_button", "type": "link", "return_format": "array", "instructions": "Button label, link, and whether it opens in a new tab. Leave empty to hide the button." },
@@ -3908,21 +3914,21 @@ Run this before reporting any task as done. Report each failed item with the com
 11a. **Editability:** no visible text, link or image is hard-coded. Every button has an editable label and URL, empty fields hide their element or section, and field groups use template or type location rules. Every repeated list is stored as the scope's **Content model** says (§6.4): no repeater is copied into several page field groups, and lists shown on more than one page come from a post type or a shared setting.
 11b. **Accessibility:** run the §13.9 checks. Report any check you couldn't run as "Not verified".
 11c. **Tests:** if `docs/scope.md` says tests are on, run every chosen suite (§14.6). All tests pass, and the task's new behaviour has tests.
-11d. **Task review:** §11.2 (security) and §11.3 (oversights, bugs, bottlenecks) were run for this task. Every finding is fixed, or recorded in `docs/scope.md` as an accepted risk. Private documents and images aren't reachable by their direct URL: a request without logging in returns 403 (§7.9).
+11d. **Task review and gate:** §11.2 (security), §11.3 (oversights, bugs, bottlenecks) and §11.4 (second model, languages, browser sweep, Lighthouse) were run for this task. Every finding is fixed, or recorded in `docs/scope.md` as an accepted risk. Private documents and images aren't reachable by their direct URL: a request without logging in returns 403 (§7.9).
 11e. **Names:** no single-letter or vague variable names in PHP or JS (§3.2).
 11f. **Repository:** `.gitignore` has the §3.6 entries, and `wp-config.php`, `.env`, keys, MCP configs and agent folders aren't tracked (`git ls-files`).
 11g. **Content and setup:** every field, Customizer setting and menu the task created is filled with the design's words and images (§6.7). Content images are in the Media Library with alt text, and no template loads an image from `frontend/`. On a local site, `WP_ENVIRONMENT_TYPE` is set (§3.6) and permalinks are **Post name** (§8.7). The starter plugins picked for this task are installed, active and set up, with no two of the same kind (§0.5).
 11h. **Progress:** every feature of the task is ticked in `docs/scope.md`, the task is ticked in **Progress**, and no architectural choice was made without the user: anything open is listed under **Decisions needed**.
 11i. **Translations:** the §19.7 checks pass, and `languages/acme.pot` is regenerated if the task added or changed wording.
 12. **Headers and versions:** `style.css` `Version` bumped if assets changed, and `Requires PHP` and `Requires at least` still accurate. `screenshot.png` exists in the theme root and is 1200 × 900 (§3.5). If an existing one is out of date or the wrong size, you asked the user before replacing it, and left it if they said no.
-13. **Second-model review:** done where §11.1 requires it, with confirmed findings fixed and items 1–12 (11a–11i included) re-run afterwards. Do this before the report.
+13. **Second-model review:** done for every completed task (§11.4) and wherever §11.1 requires it, with the findings the user chose fixed and items 1–12 (11a–11i included) re-run afterwards. Do this before the report.
 14. **Report (last):** update `docs/scope.md` (task status, field inventory, decisions, new tasks, and the **Handoff**), then list files changed, any §10 patterns seen but left in untouched files, and any checklist item you couldn't run. If you added or renamed a menu location, include the menu setup steps from §5.9. If the task needs it, remind the user to save permalinks twice, with **Post name** selected (§8.7). If you converted a page, include the field inventory and the steps from §6.5 (classic) or §12.7 (block). If the design came from Figma or Canva, also include the §6.6 report items. In block mode, also run §12.8. Include the second-model review outcome (§11.1). Then ask whether to commit the task (§0.3 step 8), with no attribution lines in the message. End the report with the context reset notice from §0.3 step 9, word for word, as its last block, and end your reply after committing with it too.
 
 ### 11.1 Independent review by a second model
 
 The model that wrote the code is the worst-placed to spot its own blind spots. Before reporting a risky change as done, have a **different model** review it. Give that model the code and the rules, but not your conclusions.
 
-**When it is required:**
+**When it is required:** at the end of every completed task, as part of the §11.4 gate, where it covers everything completed so far. This table decides for other work, such as refactors, audits and small single changes:
 
 | Change | Second-model review |
 |---|---|
@@ -3946,6 +3952,8 @@ You are reviewing a change to a WordPress {classic|block} theme. You did not wri
 Theme slug/prefix: {acme}. Text domain: {acme}. Targets WordPress 6.7+, PHP 7.4+.
 
 Changed files: {list}. Diff: {output of `git diff {base}`; if not a git repo, the full changed files}.
+Pages and components completed so far (audit all of them, not only the diff): {list with URLs and files}.
+Design source: {frontend/ files, or the design link}. Scope: docs/scope.md. Active languages: {list}.
 
 Look for three kinds of problem: OVERSIGHTS (what the task asked for but the code doesn't do: unhandled empty, error or logged-out states, missing plugin, missing editability, translation or tests), BUGS (wrong logic, edge cases, PHP notices, JS errors, broken markup) and BOTTLENECKS (repeated or unbounded queries, N+1, uncached remote calls, growing autoloaded options, heavy or render-blocking assets, work on every request).
 Check ONLY for real defects against these rules:
@@ -3959,6 +3967,9 @@ Check ONLY for real defects against these rules:
 8. Accessibility (WCAG 2.2 AA): native button/link/form elements; every control has a visible label or accessible name; visible :focus-visible styles, no outline removal; keyboard support with Escape and focus return for menus and dialogs; alt text by purpose; live region for AJAX results; reduced-motion guards; no maximum-scale in the viewport meta.
 9. Naming: no single-letter or vague variable names in PHP or JS (e, t, n, el, $q, $r, tmp).
 10. APIs and secrets: rate limits on public write routes and expensive reads; no secret in code, JS, REST responses, logs or Git; webhooks verify signatures; payment amounts computed on the server.
+11. Design and scope: each page matches its design file (sections, order, text, states) and every feature ticked in docs/scope.md works.
+12. Languages: every active language has its pages, terms, menus and switcher links; no text left in another language; .po files have no fuzzy or untranslated entries and the right nplurals.
+13. Editor labels: field labels and instructions use plain words an editor understands, never design terms such as "Eyebrow".
 
 For each finding give: file:line, severity (blocker | should-fix | nit), the lens (oversight | bug | bottleneck) or the rule number, a concrete failure scenario (input or state -> wrong result), and the fix.
 Do not summarize the change, do not praise, do not report style preferences that the rules above do not cover.
@@ -3967,7 +3978,7 @@ If you find nothing, answer exactly: No findings.
 
 **After the review:**
 1. **Verify each finding yourself** against the code, by reading it, running it, or reproducing the failure scenario. Reviewers can be wrong with confidence.
-2. **Fix every confirmed blocker and should-fix.** Fix nits if they are cheap.
+2. **Put every confirmed finding in the task's findings table** (blocker = critical or high, should-fix = medium, nit = low) and ask before fixing (§11.2, §11.4 step 4).
 3. **Re-run checklist items 1–12** (11a–11i included) on the fixed code.
 4. **Report** which model reviewed, each finding with its outcome (fixed / rejected, with the reason / deferred), and anything still open. If the project keeps a `docs/reviews/` folder, also save the review there as `docs/reviews/{YYYY-MM-DD}-{topic}.md`.
 
@@ -3994,10 +4005,10 @@ When a feature task passes its checks, and before you mark it done, act as a **c
 | Payments | Amount taken from the request, unverified webhooks, no idempotency (§16) |
 | Dependencies | `composer audit` and `npm audit --omit=dev` if those tools are available; third-party scripts not pinned |
 
-Run the §11.3 review in the same pass: **oversights, bugs and bottlenecks** in the same code. Report both in one table.
+Run the §11.3 review in the same pass: **oversights, bugs and bottlenecks** in the same code. Report both in one table, together with the §11.4 gate's findings, and ask once.
 
 **Report, then ask permission. Never fix anything before the user chooses.**
-1. **List the findings** in one table: ID (`S1` for security, `O1` for oversights, `B1` for bugs, `P1` for bottlenecks), severity (critical, high, medium, low), title, `file:line`, what can go wrong (for security, what an attacker could do), and the **recommended fix**. Sort by severity. If there are none, say "No findings" and list what you checked.
+1. **List the findings** in one table: ID (`S1` for security, `O1` for oversights, `B1` for bugs, `P1` for bottlenecks and performance, `A1` for accessibility, `L1` for languages), severity (critical, high, medium, low), title, `file:line`, what can go wrong (for security, what an attacker could do), and the **recommended fix**. Sort by severity. If there are none, say "No findings" and list what you checked.
 2. **Ask** (with your question tool):
    - **Fix all, with the recommended solution for each:** apply every fix, then report.
    - **Go through them one by one:** you choose each solution.
@@ -4038,6 +4049,94 @@ Run the §11.3 review in the same pass: **oversights, bugs and bottlenecks** in 
 - **Outside the task:** problems you notice in code the task didn't touch are listed as new tasks in `docs/scope.md`, not fixed silently (§0.3 step 6).
 
 Report each finding with its ID (`O1`, `B1`, `P1`), `file:line`, a concrete failure scenario (input or state, then the result), and the recommended fix. "No findings" is a valid result only with the list of what you checked.
+
+### 11.4 End-of-task gate: QA, languages, browser sweep and Lighthouse
+
+**MUST, automatically, at the end of every completed task,** and whenever a shared component changes (header, footer, menus, a partial, global CSS or JS). Run it after the task's checks pass (§0.3 step 4) and before the task is marked done or committed. It covers **every page and component completed so far**, not only the latest diff, because a new task can break an old page. Don't wait to be asked, and don't offer to skip it.
+
+**Tools: ask once, when the plan is approved.** The gate needs a browser the agent can drive (its own browser tool, or Playwright with `@axe-core/playwright`), and Lighthouse (Node 22.19+ for version 13, and Chrome or Chromium). List what's missing on the scope's **QA tools** line. Approving the scope is permission to install exactly those, as dev dependencies: `npm install --save-dev lighthouse @playwright/test @axe-core/playwright`, then `npx playwright install chromium`. These tools are separate from the test suites in §0.4: the gate runs even when the user chose no tests.
+
+**Never invent a result.** If a tool, model or URL isn't available, mark that check **Not verified** with the reason, and say what the user can do about it. A task with unverified parts can be closed only when the user agrees.
+
+**Keep the context small.** Run the sweep and Lighthouse from scripts that write full results to `lighthouse-reports/` and `test-results/` (ignored by Git, §3.6), and read back only the scores and the failures.
+
+#### 1. Independent second-model check
+
+- Start a **fresh subagent on a different model that didn't write the code**: the `pro` model in Antigravity, or a different model from the one you're running in Claude Code and other agents (§11.1 has the order of preference). Give it the §11.1 brief and nothing else from this session. Ask first if the model belongs to another provider.
+- It audits all completed pages and components against:
+  - the design files (`frontend/`, or the Figma or Canva source) and `docs/scope.md`;
+  - security (§7, §11.2), oversights, bugs and bottlenecks (§11.3);
+  - accessibility (§13, WCAG 2.2 AA);
+  - field labels in plain words (§6.5): no "Eyebrow" or other designer terms.
+- **Every active language,** from the scope's **Languages** line (for example `en`, `fr`, `ha`, `yo`, `ig`). On a single-language site, check only the catalogs. For each language:
+  - the localized pages, post types and taxonomies exist, are linked to their translations, and show no leftover text in another language;
+  - header and footer menus are assigned, and their links stay in the language;
+  - the language switcher opens the same page in the other language;
+  - `hreflang` tags are present once, point at each other, and come from the plugin, not the theme (§19.6). If the site translates automatically (TranslatePress or similar), check that its output is complete and that names and brand terms are left alone;
+  - the `.pot` is current, and every `.po` has a compiled `.mo`, **0 fuzzy and 0 untranslated entries**, and a `Plural-Forms` header whose `nplurals` is right for that language. With gettext installed: `msgfmt --check --statistics -o /dev/null languages/fr_FR.po`.
+- **Verify each finding yourself** before it goes in the table (§11.1, "After the review"). List the ones you reject, with the reason.
+
+#### 2. Live browser sweep
+
+Open every completed URL, in every active language, at **1440 × 900 (desktop)** and **390 × 844 (mobile)**, in both **light and dark** colour schemes (`prefers-color-scheme`, plus the theme's own switch if it has one). If the design has no dark version, the dark pass only confirms that the page is still readable and unchanged. Check:
+
+- **Response:** HTTP `200`, no broken internal links, and every `#anchor` link has a target on its page. The 404 template is the one page that must return `404`.
+- **Structure:** exactly one `<main>`, one `<h1>` and no skipped heading levels.
+- **Errors:** 0 console errors, 0 page errors and 0 failed requests.
+- **Layout:** no horizontal overflow (`document.documentElement.scrollWidth <= clientWidth`).
+- **Images:** scroll through the whole page first so `loading="lazy"` images load, then check that every visible image has `naturalWidth > 0`.
+- **Interaction:** accordions, filters, modals, calculators, forms, pagination, menus and the language switcher work by mouse and keyboard, with visible focus rings and focus returned on close (§13.3). Test empty, error and success states.
+- **axe-core:** WCAG 2.2 A and AA scans pass (tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`), on the loaded page and again with each menu, dialog and accordion open.
+
+Submit forms only on local or development sites, with email going to the local catcher (§0.5). On staging or production, check a form up to the point of sending, and ask before submitting it.
+
+#### 3. Performance: Lighthouse installed locally, mobile and desktop
+
+Use the **Lighthouse CLI installed in the project** for every URL, local, staging or production. It's the engine behind Google PageSpeed Insights, so it runs the same audits, with no API key and no quota, and it also works on sites Google can't reach. Don't call the PageSpeed Insights API.
+
+Test one URL for each key completed template (homepage, each page template, one single, one archive), logged out, in the main language. It uses the Chrome or Chromium already on the machine (set `CHROME_PATH` if it isn't found). Mobile is the default, and desktop is a preset:
+
+```bash
+mkdir -p lighthouse-reports
+npx lighthouse http://acme.test/ --output=json --output-path=lighthouse-reports/home-mobile.json --chrome-flags="--headless=new" --quiet
+npx lighthouse http://acme.test/ --preset=desktop --output=json --output-path=lighthouse-reports/home-desktop.json --chrome-flags="--headless=new" --quiet
+```
+
+- Scores vary between runs and with how busy the computer is. Close heavy programs, run one audit at a time, and when a score is near a limit, run it three times and use the median.
+- For a self-signed local certificate, add `--ignore-certificate-errors` inside `--chrome-flags`.
+- Scores can differ a little from pagespeed.web.dev, because Google tests from its own servers.
+
+**Record for each URL and device:** Performance, Accessibility, Best Practices, SEO, FCP, LCP, TBT, CLS, Speed Index and transfer size, plus the biggest render-blocking, main-thread, image and third-party costs. Copy the numbers from the report, never from memory. **INP** comes only from real visitors, so Lighthouse can't measure it on page load. Write "INP: needs real visitors" and use TBT. Once the site is live, the user can see it by opening the URL at https://pagespeed.web.dev, with no key.
+
+**These are findings (`P`, or `A` for accessibility):**
+
+| Measure | Finding when | Severity |
+|---|---|---|
+| Performance, mobile | below 90 | medium; high below 50 |
+| LCP, mobile | above 2.5 s | medium; high above 4 s |
+| CLS | above 0.1 | medium; high above 0.25 |
+| TBT, mobile | above 200 ms | medium; high above 600 ms |
+| Accessibility | below 100 | by the failed audit: high if it blocks a task |
+| Images and video | PNG or video files of several hundred KB that weren't converted or compressed (WebP or AVIF, a compressed video with a poster) | medium |
+
+Desktop results use the same limits. **Mark what is only local:** HTTP instead of HTTPS lowers Best Practices, "Discourage search engines" (`noindex`) lowers SEO, and a development server with no page cache or compression, or with `WP_DEBUG` or Query Monitor on, slows the response. Report these as local-only notes, not as theme findings, and check them again at launch.
+
+#### 4. One report, the user's decision, then re-verification
+
+1. **Show the scores,** one row per URL and device.
+2. **Show every finding in one table,** from §11.2, §11.3 and this gate, most severe first, **before fixing anything**. Merge duplicates:
+
+   | ID | Severity | Location | Issue | Recommended fix |
+   |---|---|---|---|---|
+   | B1 | high | `/fr/contact/`, 390 px; `_contact.scss:48` | The form is wider than the screen | `min-width: 0` on the form grid's columns |
+   | P1 | medium | `/`, mobile; `front-page.php:22` | LCP 3.4 s: the hero is a 780 KB PNG | Import it as WebP and set `fetchpriority="high"` |
+
+   IDs: `S` security, `O` oversight, `B` bug, `P` performance, `A` accessibility, `L` language.
+3. **Wait for the user's choice,** with your question tool (`ask_question` in Antigravity): **fix all**, **walk through them one by one** (§11.2 step 3), **only the IDs they name**, or **not now**. This also applies in "run every task" mode.
+4. **Apply the chosen fixes,** then re-run WPCS, the test suites the project has (PHPUnit, Playwright), the browser sweep on the affected pages, and Lighthouse on mobile and desktop for the affected templates. After a fix to a shared component, repeat the sweep on every completed page.
+5. **Confirm each fix** with its new result (before → after), and record every finding, the decision and the final scores in the scope's **Review findings** section. Then mark the task done, and ask about the commit (§0.3 step 8).
+
+If a fix causes a new finding, add it to the table and ask again. After two rounds on the same finding, stop and ask the user how to go on.
 
 ---
 
@@ -4582,6 +4681,8 @@ Report every check you couldn't run as **Not verified**. Report contrast failure
 ---
 
 ## 14. Tests (only when the user chose them in §0.4)
+
+This section is about test suites kept in the project. The end-of-task gate (§11.4) runs either way.
 
 Build only the kinds of tests the user chose, in the environment they chose. Set them up in T1, with the header and footer (§0.3), and add each page's tests in that page's task.
 
