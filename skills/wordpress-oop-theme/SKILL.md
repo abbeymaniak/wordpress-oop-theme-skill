@@ -15,7 +15,7 @@ Rules marked **MUST** are not optional. When you touch existing code that breaks
 
 **The task review is a MUST after every task,** including small single changes. Once the task's checks pass, review its code for **oversights, bugs and bottlenecks** (§11.3) together with the security review (§11.2). List every finding with its recommended fix in one table, and ask the user before fixing anything. If there are none, say so and list what you checked. Never skip it, shorten it to "looks good", or leave it out of the report, including in "run every task" mode and after the conversation was compacted.
 
-**The end-of-task gate is a MUST after every completed task** (§11.4), before it's marked done or committed: an independent check by a second model, every active language, a live browser sweep on desktop and mobile, and a locally installed Lighthouse on mobile and desktop, across all pages completed so far. Its findings go in the same table as the task review. Report real numbers only, and mark anything you couldn't run as **Not verified**.
+**The end-of-task gate is a MUST after every completed task** (§11.4), before it's marked done or committed: an independent check by a second model, a search for oversights (anything the scope or design asked for that's missing), every active language, a live browser sweep on desktop and mobile, and a locally installed Lighthouse on mobile and desktop, across all pages completed so far. Its findings go in the same table as the task review. Report real numbers only, and mark anything you couldn't run as **Not verified**.
 
 **The context reset notice is a MUST after every finished task.** End each message that closes a task with the block below, word for word, as its last block. That's the task report (§0.3 step 7), and your reply after committing the task (step 8). Replace only `{next step}`:
 
@@ -3967,7 +3967,7 @@ Check ONLY for real defects against these rules:
 8. Accessibility (WCAG 2.2 AA): native button/link/form elements; every control has a visible label or accessible name; visible :focus-visible styles, no outline removal; keyboard support with Escape and focus return for menus and dialogs; alt text by purpose; live region for AJAX results; reduced-motion guards; no maximum-scale in the viewport meta.
 9. Naming: no single-letter or vague variable names in PHP or JS (e, t, n, el, $q, $r, tmp).
 10. APIs and secrets: rate limits on public write routes and expensive reads; no secret in code, JS, REST responses, logs or Git; webhooks verify signatures; payment amounts computed on the server.
-11. Design and scope: each page matches its design file (sections, order, text, states) and every feature ticked in docs/scope.md works.
+11. Oversights against the design and scope: each page matches its design file (sections, order, text, states); every feature ticked in docs/scope.md exists and works; nothing finished earlier is broken or missing. Check each item, don't trust the tick.
 12. Languages: every active language has its pages, terms, menus and switcher links; no text left in another language; .po files have no fuzzy or untranslated entries and the right nplurals.
 13. Editor labels: field labels and instructions use plain words an editor understands, never design terms such as "Eyebrow".
 
@@ -4050,7 +4050,7 @@ Run the §11.3 review in the same pass: **oversights, bugs and bottlenecks** in 
 
 Report each finding with its ID (`O1`, `B1`, `P1`), `file:line`, a concrete failure scenario (input or state, then the result), and the recommended fix. "No findings" is a valid result only with the list of what you checked.
 
-### 11.4 End-of-task gate: QA, languages, browser sweep and Lighthouse
+### 11.4 End-of-task gate: QA, oversights, languages, browser sweep and Lighthouse
 
 **MUST, automatically, at the end of every completed task,** and whenever a shared component changes (header, footer, menus, a partial, global CSS or JS). Run it after the task's checks pass (§0.3 step 4) and before the task is marked done or committed. It covers **every page and component completed so far**, not only the latest diff, because a new task can break an old page. Don't wait to be asked, and don't offer to skip it.
 
@@ -4065,9 +4065,16 @@ Report each finding with its ID (`O1`, `B1`, `P1`), `file:line`, a concrete fail
 - Start a **fresh subagent on a different model that didn't write the code**: the `pro` model in Antigravity, or a different model from the one you're running in Claude Code and other agents (§11.1 has the order of preference). Give it the §11.1 brief and nothing else from this session. Ask first if the model belongs to another provider.
 - It audits all completed pages and components against:
   - the design files (`frontend/`, or the Figma or Canva source) and `docs/scope.md`;
-  - security (§7, §11.2), oversights, bugs and bottlenecks (§11.3);
+  - security (§7, §11.2), bugs and bottlenecks (§11.3);
   - accessibility (§13, WCAG 2.2 AA);
   - field labels in plain words (§6.5): no "Eyebrow" or other designer terms.
+- **Oversights: what was asked for but is missing** (`O` findings, §11.3). Go through `docs/scope.md` and the design line by line, for every completed task, and confirm each item on the live page, not from its tick box:
+  - every feature ticked in the scope exists and works, and every decision and change the user asked for was applied;
+  - every section, text, button, image and state in the design is on the page, in the same order;
+  - every visible text, link and image can be edited in wp-admin, and is filled with the design's content (§6.7);
+  - empty fields, no results, errors, logged-out users and a missing plugin are handled;
+  - nothing finished earlier was broken or removed by this task;
+  - steps the user must do themselves (permalinks, menus, plugin settings) were reported.
 - **Every active language,** from the scope's **Languages** line (for example `en`, `fr`, `ha`, `yo`, `ig`). On a single-language site, check only the catalogs. For each language:
   - the localized pages, post types and taxonomies exist, are linked to their translations, and show no leftover text in another language;
   - header and footer menus are assigned, and their links stay in the language;
